@@ -74,6 +74,20 @@
       "kernel_slug": "prantakumerpandit390/ats-c5-leakage-comparison-cpu",
       "verified_date": "2026-12-26",
       "tracked_in_git": true
+    },
+    {
+      "path": "results/s3_predictions.parquet",
+      "sha256": "9401c6ad415af3319073af5a04594b617f98b2b35be8083ac48795e1567d3ef6",
+      "kernel_slug": "prantakumerpandit390/ats-score-c5-s3-20-seed-predictions-cpu",
+      "verified_date": "2026-12-26",
+      "tracked_in_git": true
+    },
+    {
+      "path": "results/s3_predictions_summary.json",
+      "sha256": "249d966324c27871d953b0428f666c4cda0021ccb58151300ee69e15fe577447",
+      "kernel_slug": "prantakumerpandit390/ats-score-c5-s3-20-seed-predictions-cpu",
+      "verified_date": "2026-12-26",
+      "tracked_in_git": true
     }
   ]
 }

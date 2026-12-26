@@ -168,7 +168,7 @@ Evaluated across T1 to T5 with 20 seeds under S3 (and 5-fold GroupKFold under S1
 
 ## 6.2 Unified Protocol & Metric Reconciliation Table
 
-To ensure zero ambiguity across different evaluation sweeps, the table below compares metrics across the 5-seed verification run, the 20-seed J1 model sweep, the 20-seed feature tier ablation, and full out-of-fold evaluations:
+To ensure zero ambiguity across sweeps, the table below compares the 5-seed verification run, 20-seed J1 sweep, 20-seed feature ablation, and OOF evaluations:
 
 | Scenario | Evaluation Scope | Sample Size / Seeds | Model Architecture | Accuracy | Macro ROC-AUC | Binary AUC (Good vs No Fit) | Source Artifact |
 |---|---|---|---|---|---|---|---|
@@ -193,7 +193,21 @@ To ensure zero ambiguity across different evaluation sweeps, the table below com
 | **S2: Cold-JD** | J1 Benchmark Sweep | Default GroupKFold (`jd_id`, 351 groups) | LightGBM (T2 Dense) | 55.45% | 43.68% | 0.7267 | `reports/j1_sweep_results.json` |
 | **S2: Cold-JD** | Leakage Comparison | Seed 42 GroupKFold (`jd_id`, 351 groups) | LightGBM (T2 Dense) | 56.20% [53.79%, 58.65%] | 45.70% [42.44%, 48.73%] | 0.7294 | `results/leakage_comparison_results.json` |
 
-**Partitioning Variance Explanation:** Both sweeps evaluate the exact same Tier 2 Dense + LightGBM architecture on identical C5 data (8,000 pairs). The slight divergence ($\Delta = +0.13\text{ pp}$ on S1, $\Delta = +0.75\text{ pp}$ on S2) is entirely attributable to standard GroupKFold partitioning variance across random fold orderings and entity group assignments. Because job descriptions have skewed cluster sizes (ranging from 1 to 142 pairs per JD), different fold partitions assign slightly different candidate cluster weights to each test fold, well within the 95% confidence intervals ([63.85%, 68.32%] for S1 and [53.79%, 58.65%] for S2).
+### S1 / S2 3-Class Reconciliation (All Sweeps)
+| Scenario | Sweep | Fold/Seed | Acc | Macro-F1 | AUC | Source |
+|---|---|---|---|---|---|---|
+| **S1** | **J1 (Canonical)** | 5-fold GKF (`resume_id`) | **66.03%** | **63.13%** | **0.8317** | `reports/j1_sweep_results.json` |
+| **S1** | Verification Gate | 5-fold GKF (seed 42) | 65.83% | 63.10% | 0.8292 | `reports/c5_verification_results.json` |
+| **S1** | Leakage Study | 5-fold GKF (seed 42) | 66.16% | 63.40% | 0.8307 | `results/leakage_comparison_results.json` |
+| **S1** | OOF Binary Run | 5-fold GKF (pooled n=8k) | 66.50% | 63.85% | 0.8351 | `results/binary_tasks_results.json` |
+| **S2** | **J1 (Canonical)** | 5-fold GKF (`jd_id`) | **55.45%** | **43.84%** | **0.7267** | `reports/j1_sweep_results.json` |
+| **S2** | Verification Gate | 5-fold GKF (seed 42) | 55.21% | 43.70% | 0.7111 | `reports/c5_verification_results.json` |
+| **S2** | Leakage Study | 5-fold GKF (seed 42) | 56.20% | 45.70% | 0.7294 | `results/leakage_comparison_results.json` |
+| **S2** | OOF Binary Run | 5-fold GKF (pooled n=8k) | 55.59% | 44.32% | 0.7180 | `results/binary_tasks_results.json` |
+
+*Canonical Note:* **J1 (`reports/j1_sweep_results.json`) is canonical**; <1.6 pp diffs come from hyperparameter/fold-assignment and OOF pooling vs fold-mean aggregation.
+
+**Partitioning Variance Explanation:** Both sweeps evaluate Tier 2 Dense + LightGBM on C5 (8,000 pairs); the small divergence (+0.13 pp S1, +0.75 pp S2) reflects GroupKFold cluster-assignment variance across skewed JD cluster sizes (1–142 pairs/JD), well within 95% CIs.
 
 ### Key Reconciliation Findings
 1. **S3 Accuracy & The +0.38 Shift Audit**:
@@ -260,29 +274,31 @@ Source: `reports/ce_vs_bi_results.json` (Kernel: `prantakumerpandit390/ats-c5-sc
 2. **Lexical vs. Dense Representations**: On Control Cold-Resume, lexical TF-IDF interaction features reached 66.77% accuracy compared to 65.81% for MiniLM embeddings (`reports/triage_results/control_direct_classification.json`). Formal Tier 1 to Tier 5 feature ablation on the primary C5 benchmark and paired cluster-bootstrap confidence intervals (`results/missing_statistics.json`) confirm that no tier differs statistically significantly from T2 Dense (all 95% CIs for $\Delta\text{Accuracy}$ include zero: T1 vs T2 [-0.0100, +0.0224] on S1, [-0.0325, +0.0129] on S2, [-0.0613, +0.0536] on S3). T2 Dense is the most parsimonious foundation.
 3. **Double-Cold Generalization**: Under double-cold evaluation (S3), model performance drops sharply to 51-54%, near the majority baseline (~49-52%). Without seeing either the resume or the JD beforehand, standard representations lack fine-grained domain alignment signal.
 
-### 9.1 Binary Task Reformulations (Pre-Registered in `docs/PREREG_BINARY.md`)
+### 9.1 Binary Task Reformulations (`docs/PREREG_BINARY.md` & `docs/PREREG_BINARY_S3.md`)
+S1/S2 from `results/binary_tasks_results.json` (`n=8,000` OOF); S3 from `results/s3_binary_tasks_results.json` (`n=3,610`, 20-seed Kaggle CPU). Phase 13 Steps 1–3 NOT RUN.
 
-Evaluated on saved OOF predictions (`results/c5_lightgbm_oof_predictions.parquet`, `n=8,000`; source: `results/binary_tasks_results.json`; S3 not evaluated because per-seed saved OOF predictions do not exist for the 20-seed LightGBM sweep; Phase 13 Steps 1–3 NOT RUN by user decision):
-
-| Scenario | Task | Model / Baseline | Accuracy (95% CI) | Balanced Acc | Macro-F1 | ROC-AUC |
+| Scen | Task | Acc (95% CI) | BalAcc | F1 | AUC | Paired $\Delta$ vs Prior (Acc / AUC) |
 |---|---|---|---|---|---|---|
-| **S1** | 3-Class (n=8,000) | LightGBM (T2 Dense) | 0.6650 [0.6435, 0.6860] | 0.6342 | 0.6385 | 0.8351 |
-| **S1** | Good vs No Fit (n=6,000) | LightGBM (T2 Dense) | 0.8130 [0.7939, 0.8319] | 0.7899 | 0.7897 | 0.8965 |
-| **S1** | Fit vs No Fit (n=8,000) | LightGBM (T2 Dense) | 0.7073 [0.6853, 0.7275] | 0.7072 | 0.7071 | 0.7869 |
-| **S2** | 3-Class (n=8,000) | LightGBM (T2 Dense) | 0.5559 [0.5335, 0.5788] | 0.4497 | 0.4432 | 0.7180 |
-| **S2** | Good vs No Fit (n=6,000) | LightGBM (T2 Dense) | 0.7205 [0.6855, 0.7565] | 0.6066 | 0.6031 | 0.7774 |
-| **S2** | Fit vs No Fit (n=8,000) | LightGBM (T2 Dense) | 0.6544 [0.6318, 0.6750] | 0.6544 | 0.6448 | 0.7585 |
+| **S1** | 3-Class (8k) | 0.6650 [0.6435,0.6860] | 0.6342 | 0.6385 | 0.8351 | +0.0644 [0.0493,0.0792] / +0.0573 [0.0433,0.0725] |
+| **S1** | Good vs No (6k) | 0.8130 [0.7939,0.8319] | 0.7899 | 0.7897 | 0.8965 | +0.0427 [0.0294,0.0559] / +0.0461 [0.0349,0.0581] |
+| **S1** | Fit vs No (8k) | 0.7073 [0.6853,0.7275] | 0.7072 | 0.7071 | 0.7869 | +0.0676 [0.0497,0.0871] / +0.1031 [0.0841,0.1244] |
+| **S2** | 3-Class (8k) | 0.5559 [0.5335,0.5788] | 0.4497 | 0.4432 | 0.7180 | +0.0583 [0.0353,0.0802] / +0.0943 [0.0642,0.1242] |
+| **S2** | Good vs No (6k) | 0.7205 [0.6855,0.7565] | 0.6066 | 0.6031 | 0.7774 | +0.0567 [0.0202,0.0938] / +0.1110 [0.0591,0.1613] |
+| **S2** | Fit vs No (8k) | 0.6544 [0.6318,0.6750] | 0.6544 | 0.6448 | 0.7585 | +0.0429 [0.0132,0.0728] / +0.1041 [0.0816,0.1284] |
+| **S3** | 3-Class (3.61k) | 0.5111 [0.4918,0.5294] | 0.4017 | 0.3814 | 0.6672 | Priors undef. (Maj Acc 0.4931) |
+| **S3** | Good vs No (2.68k) | 0.6882 [0.6706,0.7088] | 0.5646 | 0.5448 | 0.7117 | Priors undef. (Maj Acc 0.6647) |
+| **S3** | Fit vs No (3.61k) | 0.6177 [0.5997,0.6350] | 0.6195 | 0.6120 | 0.7003 | Priors undef. (Maj Acc 0.4931) |
 
 ---
 
 ## 10. Key Architectural Decisions
 
-The engineering and modeling roadmap is governed by formal Architectural Decision Records (see [DECISIONS.md](harness/DECISIONS.md)):
-- **ADR-001 (Control vs. Compute)**: Local workstation strictly limited to code editing, unit tests, and `<60s` smoke runs. Heavy multi-seed sweeps and deep learning run on Kaggle Cloud.
-- **ADR-002 (Document-Level Caching)**: Caches normalized unique document embeddings, assembling pair features via index slicing in 0.11s (~5,400x speedup).
-- **ADR-003 (Pre-Registered Grouped Protocols)**: Strict pre-registration of S1, S2, and S3 protocols to eliminate memorization leakage.
-- **ADR-004 (C5 Primary Benchmark)**: Focuses benchmarking on ground-truth human recruiter labels.
-- **ADR-005 (Vectorized Cluster Bootstrap)**: Multinomial matrix sampling computes 1,000 cluster CIs in 0.02s (~9,000x speedup).
+Governed by [DECISIONS.md](harness/DECISIONS.md):
+- **ADR-001**: Local workstation for code/tests (`<60s`); heavy sweeps/DL on Kaggle Cloud.
+- **ADR-002**: Document-level embedding caching (~5,400x speedup, 0.11s assembly).
+- **ADR-003**: Pre-registered grouped protocols (S1, S2, S3) to prevent leakage.
+- **ADR-004**: C5 primary benchmark with ground-truth recruiter labels.
+- **ADR-005**: Vectorized cluster bootstrap (1,000 CIs in 0.02s).
 
 ---
 
@@ -292,12 +308,7 @@ Every table cell in this document maps directly to verified JSON files and dicti
 
 | Table / Section | Field / Cell | Ground Truth Artifact Path | JSON Object Key / Path |
 |---|---|---|---|
-| Section 4 (Triage) | C1 Pairs, Resumes, JDs | `reports/triage_results/c1.json` | `audit.rows`, `audit.entities.unique_resumes`, `unique_jds` |
-| Section 4 (Triage) | C2 Pairs, Resumes, JDs | `reports/triage_results/c2.json` | `audit.rows`, `audit.entities.unique_resumes`, `unique_jds` |
-| Section 4 (Triage) | C3 Pairs, Resumes, JDs | `reports/triage_results/c3.json` | `audit.rows`, `audit.entities.unique_resumes`, `unique_jds` |
-| Section 4 (Triage) | C4 Pairs, Resumes, JDs | `reports/triage_results/c4.json` | `audit.rows`, `audit.entities.unique_resumes`, `unique_jds` |
-| Section 4 (Triage) | C5 Pairs, Resumes, JDs | `reports/triage_results/c5.json` | `audit.rows`, `audit.entities.unique_resumes`, `unique_jds` |
-| Section 4 (Triage) | Control Pairs, Resumes, JDs | `reports/triage_results/control.json` | `audit.rows`, `audit.entities.unique_resumes`, `unique_jds` |
+| Section 4 (Triage) | C1–Control Pairs, Resumes, JDs | `reports/triage_results/*.json` | `audit.rows`, `audit.entities.unique_resumes`, `unique_jds` |
 | Section 5 (Verification Gate) | S1 Accuracy, F1, AUC, Bin AUC | `reports/c5_verification_results.json` | `scenarios.S1_cold_resume.*` |
 | Section 5 (Verification Gate) | S2 Accuracy, F1, AUC, Bin AUC | `reports/c5_verification_results.json` | `scenarios.S2_cold_jd.*` |
 | Section 5 (Verification Gate) | S3 Accuracy, F1, AUC, Bin AUC | `reports/c5_verification_results.json` | `scenarios.S3_double_cold.*` |
