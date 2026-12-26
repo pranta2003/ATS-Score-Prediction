@@ -1,90 +1,58 @@
 # Hugging Face Spaces Deployment Guide
 
-This guide provides step-by-step instructions for deploying the ATS Score Prediction Gradio web application to **Hugging Face Spaces**.
+**Hugging Face Spaces is the primary deployment host** for this application. Render's free 512 MB tier is **not expected to fit** the runtime dependencies (measured laptop peak RSS in a fresh runtime-only venv after a 3-page PDF analysis is `535.52 MB`, exceeding 512 MB).
 
-Hugging Face Spaces offers a **free CPU Basic tier** with:
-- **16 GB RAM** (eliminates all memory pressure and OOM risks; the app consumes ~522 MB)
-- **2 vCPUs** (faster inference and model loading)
-- **50 GB persistent disk space**
-- Native support for Gradio applications
+- **Supported Python & Hardware Reference (verified 2026-12-26):**
+  - `python_version`: Hugging Face Spaces supports any valid Python `3.x` / `3.x.x` string (default `"3.10"`, see [Spaces Configuration Reference](https://huggingface.co/docs/hub/spaces-config-reference)); we pin `python_version: "3.13"` in the Space `README.md` to match `.python-version`.
+  - Free tier hardware: `cpu-basic` (sleeps after 48 hours of inactivity, see [Spaces Overview](https://huggingface.co/docs/hub/spaces-overview)).
 
 ---
 
-## Step 1: Create a Space on Hugging Face
+## Step 1: Build the Self-Contained Space Bundle
 
-1. Log into your account at [huggingface.co](https://huggingface.co).
-2. Navigate to [huggingface.co/new-space](https://huggingface.co/new-space).
-3. Fill in the Space creation form:
-   - **Space name:** e.g., `ats-score-predictor`
-   - **License:** `mit` (or your preferred license)
-   - **Space SDK:** Select **Gradio**
-   - **Gradio template:** Select **Blank**
-   - **Space hardware:** Select **CPU basic • 2 vCPU • 16GB • Free**
-   - **Visibility:** Public (or Private)
-4. Click **Create Space**.
-
----
-
-## Step 2: Clone or Add Remote to Your Local Repository
-
-After creating the space, Hugging Face provides a Git repository URL (e.g., `https://huggingface.co/spaces/<your-username>/ats-score-predictor`).
-
-In your local project terminal, add Hugging Face as a git remote:
+Run the packager from the repository root:
 
 ```bash
-git remote add space https://huggingface.co/spaces/<your-username>/ats-score-predictor
+python scripts/build_space.py
 ```
 
-*(Note: Replace `<your-username>` with your actual Hugging Face username).*
+This assembles `build/hf_space/` (gitignored) containing `app.py`, `src/ats/serving/*`, `src/ats/rubric.py`, `data/skills_vocab.txt`, `models/benchmark_summary.json`, `models/c5_lightgbm_final.joblib` + metadata JSON, `requirements-space.txt` / `requirements.txt`, and `README.md` with the Space YAML header (`sdk: gradio`, `sdk_version: 6.26.0`, `app_file: app.py`, `python_version: "3.13"`).
 
 ---
 
-## Step 3: Required Files in Repository Root
+## Step 2: Create the Space as PRIVATE in Your Browser
 
-Ensure the following files are present in your deployment branch / root:
-
-1. **`app.py`**: The entry point for Gradio. Hugging Face Spaces automatically executes `python app.py`.
-2. **`requirements.txt`**: Python dependencies:
-   ```text
-   numpy
-   joblib
-   gradio
-   sentence-transformers
-   xgboost
-   scikit-learn
-   torch
-   ```
-3. **`ats_xgboost_model.pkl`**: The trained XGBoost model artifact (382 KB, tracked directly in Git).
-4. **`README.md`**: Hugging Face Spaces uses YAML frontmatter in `README.md` to configure the Space metadata. You can include:
-   ```yaml
-   ---
-   title: ATS Score Prediction
-   emoji: 📄
-   colorFrom: blue
-   colorTo: green
-   sdk: gradio
-   sdk_version: 5.9.1
-   app_file: app.py
-   pinned: false
-   ---
-   ```
+1. Sign in at [huggingface.co](https://huggingface.co) and open [huggingface.co/new-space](https://huggingface.co/new-space).
+2. Choose a Space name (e.g., `ats-score-prediction`), select **SDK: Gradio**, **Template: Blank**, **Hardware: `cpu-basic` (Free)**, and set visibility to **Private** first.
+3. Click **Create Space**.
 
 ---
 
-## Step 4: Push to Hugging Face Spaces
+## Step 3: Upload `build/hf_space/*` (Git CLI or Browser Drag-and-Drop)
 
-Push your branch or `main` directly to the `space` remote:
+### Option A: Git CLI
+Authenticate using your own browser login prompt or `huggingface-cli login` (never store or share tokens in the repository):
 
 ```bash
-git push space main:main
+git clone https://huggingface.co/spaces/<user>/<name>
+cd <name>
+cp -r /path/to/ATS-Score-Prediction/build/hf_space/* .
+git add .
+git commit -m "Deploy ATS Score Prediction Gradio app"
+git push
 ```
 
-*(Hugging Face will prompt for your Hugging Face credentials/token via git credential manager).*
+*(On PowerShell: `Copy-Item -Recurse -Force C:\Users\Hp\ATS-Score-Prediction\build\hf_space\* .`)*
+
+### Option B: Browser Drag-and-Drop
+1. Open your newly created Space on Hugging Face and click the **Files** tab.
+2. Click **Add file** -> **Upload files**.
+3. Drag and drop the contents of `build/hf_space/` (keeping folder structure `src/`, `data/`, `models/` intact) and commit directly in the browser.
 
 ---
 
-## Step 5: Verify Deployment
+## Step 4: Verify Before Making Public
 
-1. Return to your Space page on Hugging Face (`https://huggingface.co/spaces/<your-username>/ats-score-predictor`).
-2. The Space status will display **Building**, then **Running**.
-3. Once running, the interactive ATS Score Prediction UI is live and accessible globally!
+1. Wait for the Space status on Hugging Face to move from **Building** to **Running**.
+2. Test **both** built-in synthetic samples and **one real CV** while the Space is still Private.
+3. Only after verifying behavior and latency, decide whether to switch the Space visibility to **Public** in **Settings**.
