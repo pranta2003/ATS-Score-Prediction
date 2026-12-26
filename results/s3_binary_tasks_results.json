@@ -1,0 +1,192 @@
+{
+  "n_seeds": 20,
+  "n_total_test_rows": 3610,
+  "priors_note": "JD-prior and resume-prior baselines are undefined for S3 because both resumes and JDs in the test set are strictly unseen in training.",
+  "lightgbm_t2_dense": {
+    "task1_3class": {
+      "accuracy": {
+        "mean": 0.5111,
+        "ci95": [
+          0.4918,
+          0.5294
+        ]
+      },
+      "balanced_accuracy": {
+        "mean": 0.4017,
+        "ci95": [
+          0.3872,
+          0.4156
+        ]
+      },
+      "macro_f1": {
+        "mean": 0.3814,
+        "ci95": [
+          0.362,
+          0.3992
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.6672,
+        "ci95": [
+          0.6515,
+          0.6819
+        ]
+      }
+    },
+    "task2_good_vs_nofit": {
+      "accuracy": {
+        "mean": 0.6882,
+        "ci95": [
+          0.6706,
+          0.7088
+        ]
+      },
+      "balanced_accuracy": {
+        "mean": 0.5646,
+        "ci95": [
+          0.5524,
+          0.5785
+        ]
+      },
+      "macro_f1": {
+        "mean": 0.5448,
+        "ci95": [
+          0.526,
+          0.5654
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.7117,
+        "ci95": [
+          0.6915,
+          0.7316
+        ]
+      },
+      "n_samples": 2678,
+      "n_excluded_potential_fit": 932
+    },
+    "task3_fit_vs_nofit": {
+      "accuracy": {
+        "mean": 0.6177,
+        "ci95": [
+          0.5997,
+          0.635
+        ]
+      },
+      "balanced_accuracy": {
+        "mean": 0.6195,
+        "ci95": [
+          0.6012,
+          0.6361
+        ]
+      },
+      "macro_f1": {
+        "mean": 0.612,
+        "ci95": [
+          0.5927,
+          0.6283
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.7003,
+        "ci95": [
+          0.6795,
+          0.7186
+        ]
+      },
+      "n_samples": 3610
+    }
+  },
+  "majority_baseline": {
+    "task1_3class": {
+      "accuracy": {
+        "mean": 0.4931,
+        "ci95": [
+          0.4742,
+          0.5127
+        ]
+      },
+      "balanced_accuracy": {
+        "mean": 0.3333,
+        "ci95": [
+          0.3333,
+          0.3333
+        ]
+      },
+      "macro_f1": {
+        "mean": 0.2202,
+        "ci95": [
+          0.2144,
+          0.226
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.5,
+        "ci95": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    "task2_good_vs_nofit": {
+      "accuracy": {
+        "mean": 0.6647,
+        "ci95": [
+          0.6452,
+          0.687
+        ]
+      },
+      "balanced_accuracy": {
+        "mean": 0.5,
+        "ci95": [
+          0.5,
+          0.5
+        ]
+      },
+      "macro_f1": {
+        "mean": 0.3993,
+        "ci95": [
+          0.3922,
+          0.4072
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.5,
+        "ci95": [
+          0.5,
+          0.5
+        ]
+      }
+    },
+    "task3_fit_vs_nofit": {
+      "accuracy": {
+        "mean": 0.4931,
+        "ci95": [
+          0.4742,
+          0.5127
+        ]
+      },
+      "balanced_accuracy": {
+        "mean": 0.5,
+        "ci95": [
+          0.5,
+          0.5
+        ]
+      },
+      "macro_f1": {
+        "mean": 0.3302,
+        "ci95": [
+          0.3217,
+          0.3389
+        ]
+      },
+      "roc_auc": {
+        "mean": 0.5,
+        "ci95": [
+          0.5,
+          0.5
+        ]
+      }
+    }
+  }
+}
