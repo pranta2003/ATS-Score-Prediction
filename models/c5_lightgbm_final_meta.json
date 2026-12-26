@@ -31,13 +31,14 @@
   },
   "calibration": {
     "method": "Nested Temperature Scaling (GroupKFold)",
+    "calibration_note": "Pooled 8,000-pair ECE fields below are pooled (secondary); primary outer-fold mean +/- SD ECE is in results/missing_statistics.json.",
     "optimal_temperature_s1": 1.1886,
     "optimal_temperature_s2": 1.8901,
     "serving_default_temperature": 1.89,
-    "s1_ece_uncalibrated": 0.0496,
-    "s1_ece_calibrated": 0.0188,
-    "s2_ece_uncalibrated": 0.1333,
-    "s2_ece_calibrated": 0.0357
+    "s1_ece_uncalibrated_pooled_secondary": 0.0496,
+    "s1_ece_calibrated_pooled_secondary": 0.0188,
+    "s2_ece_uncalibrated_pooled_secondary": 0.1333,
+    "s2_ece_calibrated_pooled_secondary": 0.0357
   },
   "model_file": "c5_lightgbm_final.joblib",
   "file_size_mb": 2.97,
