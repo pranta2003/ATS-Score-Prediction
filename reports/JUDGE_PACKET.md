@@ -260,6 +260,19 @@ Source: `reports/ce_vs_bi_results.json` (Kernel: `prantakumerpandit390/ats-c5-sc
 2. **Lexical vs. Dense Representations**: On Control Cold-Resume, lexical TF-IDF interaction features reached 66.77% accuracy compared to 65.81% for MiniLM embeddings (`reports/triage_results/control_direct_classification.json`). Formal Tier 1 to Tier 5 feature ablation on the primary C5 benchmark and paired cluster-bootstrap confidence intervals (`results/missing_statistics.json`) confirm that no tier differs statistically significantly from T2 Dense (all 95% CIs for $\Delta\text{Accuracy}$ include zero: T1 vs T2 [-0.0100, +0.0224] on S1, [-0.0325, +0.0129] on S2, [-0.0613, +0.0536] on S3). T2 Dense is the most parsimonious foundation.
 3. **Double-Cold Generalization**: Under double-cold evaluation (S3), model performance drops sharply to 51-54%, near the majority baseline (~49-52%). Without seeing either the resume or the JD beforehand, standard representations lack fine-grained domain alignment signal.
 
+### 9.1 Binary Task Reformulations (Pre-Registered in `docs/PREREG_BINARY.md`)
+
+Evaluated on saved OOF predictions (`results/c5_lightgbm_oof_predictions.parquet`, `n=8,000`; source: `results/binary_tasks_results.json`; S3 not evaluated because per-seed saved OOF predictions do not exist for the 20-seed LightGBM sweep; Phase 13 Steps 1–3 NOT RUN by user decision):
+
+| Scenario | Task | Model / Baseline | Accuracy (95% CI) | Balanced Acc | Macro-F1 | ROC-AUC |
+|---|---|---|---|---|---|---|
+| **S1** | 3-Class (n=8,000) | LightGBM (T2 Dense) | 0.6650 [0.6435, 0.6860] | 0.6342 | 0.6385 | 0.8351 |
+| **S1** | Good vs No Fit (n=6,000) | LightGBM (T2 Dense) | 0.8130 [0.7939, 0.8319] | 0.7899 | 0.7897 | 0.8965 |
+| **S1** | Fit vs No Fit (n=8,000) | LightGBM (T2 Dense) | 0.7073 [0.6853, 0.7275] | 0.7072 | 0.7071 | 0.7869 |
+| **S2** | 3-Class (n=8,000) | LightGBM (T2 Dense) | 0.5559 [0.5335, 0.5788] | 0.4497 | 0.4432 | 0.7180 |
+| **S2** | Good vs No Fit (n=6,000) | LightGBM (T2 Dense) | 0.7205 [0.6855, 0.7565] | 0.6066 | 0.6031 | 0.7774 |
+| **S2** | Fit vs No Fit (n=8,000) | LightGBM (T2 Dense) | 0.6544 [0.6318, 0.6750] | 0.6544 | 0.6448 | 0.7585 |
+
 ---
 
 ## 10. Key Architectural Decisions
