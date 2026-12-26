@@ -99,8 +99,21 @@ def test_run_ui_analysis_error_clears_all_panels(monkeypatch, tmp_path):
 
     err = app.run_ui_analysis(str(blank), "", None, sample["jd"])
     assert "Analysis Error" in err[0]
+    assert 'role="alert"' in err[0]
     assert "No text found" in err[0]
     assert err[1] == "" and err[2] == "" and err[3] == "" and err[4] is None
+
+
+def test_accessibility_heading_hierarchy_and_focus_css():
+    from pathlib import Path
+
+    src = Path("app.py").read_text(encoding="utf-8")
+    assert "## 1. Candidate CV" in src
+    assert "## 2. Job Description" in src
+    assert "## Results" in src
+    assert ":focus-visible" in src
+    assert "--ats-muted: #cbd5e1" in src
+    assert 'role="status"' in src
 
 
 def test_benchmark_summary_matches_sources():

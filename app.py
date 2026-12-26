@@ -62,7 +62,7 @@ def _render_probability_bars(result: dict[str, Any]) -> str:
         warnings_html = f'<div class="ats-warn-box"><strong>Notices:</strong><ul>{items}</ul></div>'
 
     return (
-        f'<div class="ats-card">'
+        f'<div class="ats-card" role="status" aria-live="polite">'
         f'  <div class="ats-verdict-row">'
         f'    <span class="ats-verdict-badge" style="background:{colors.get(result["verdict"], "#334155")};">{verdict}</span>'
         f"  </div>"
@@ -77,8 +77,8 @@ def _render_probability_bars(result: dict[str, Any]) -> str:
 
 def _render_error_card(message: str) -> str:
     return (
-        f'<div class="ats-card" style="border-color:#b91c1c;background:rgba(185,28,28,0.10);">'
-        f'  <strong style="color:#b91c1c;">Analysis Error</strong>'
+        f'<div class="ats-card" role="alert" aria-live="assertive" style="border-color:#b91c1c;background:rgba(185,28,28,0.10);">'
+        f'  <strong style="color:#ef4444;">Analysis Error</strong>'
         f'  <p style="margin:6px 0 0 0;">{html.escape(message)}</p>'
         f"</div>"
     )
@@ -100,14 +100,14 @@ def _render_metadata_and_skills(result: dict[str, Any]) -> str:
 
     return (
         f'<div class="ats-card">'
-        f'  <h4>Extracted Resume Profile (Display-Only, Contact Masked)</h4>'
+        f'  <h3>Extracted Resume Profile (Display-Only, Contact Masked)</h3>'
         f'  <div class="ats-meta-grid">'
         f'    <div><span class="ats-muted">Word Count</span><br><strong>{meta["word_count"]}</strong></div>'
         f'    <div><span class="ats-muted">Years Experience</span><br><strong>{meta["years_experience"]}</strong></div>'
         f'    <div><span class="ats-muted">Highest Degree</span><br><strong>{html.escape(str(meta["highest_degree"]))}</strong></div>'
         f'    <div><span class="ats-muted">Skills Detected</span><br><strong>{skills_count}</strong></div>'
         f"  </div>"
-        f'  <h4>Skill overlap with the job description (coverage only, not a score)</h4>'
+        f'  <h3>Skill overlap with the job description (coverage only, not a score)</h3>'
         f'  <div class="ats-chips-group"><div class="ats-muted">Matched ({len(matched)})</div>{matched_chips}</div>'
         f'  <div class="ats-chips-group"><div class="ats-muted">Missing ({len(missing)})</div>{missing_chips}</div>'
         f"</div>"
@@ -126,7 +126,7 @@ def _render_sections(result: dict[str, Any]) -> str:
             f'  <div class="ats-section-body">{content}</div>'
             f"</details>"
         )
-    return f'<div class="ats-card"><h4>Parsed CV Sections (Contact Details Masked)</h4>{"".join(cards)}</div>'
+    return f'<div class="ats-card"><h3>Parsed CV Sections (Contact Details Masked)</h3>{"".join(cards)}</div>'
 
 
 def _render_what_model_read(result: dict[str, Any]) -> str:
@@ -153,7 +153,7 @@ def _render_what_model_read(result: dict[str, Any]) -> str:
 
     return (
         f'<div class="ats-card">'
-        f'  <h4>What the Model Read</h4>'
+        f'  <h3>What the Model Read</h3>'
         f'  <p class="ats-muted">{lim}</p>'
         f'  {_window_block("Resume", res_w)}'
         f'  {_window_block("Job Description", jd_w)}'
@@ -281,12 +281,24 @@ CUSTOM_CSS = """
 :root {
   --ats-border: rgba(148, 163, 184, 0.35);
   --ats-card-bg: rgba(148, 163, 184, 0.08);
-  --ats-muted: #64748b;
+  --ats-muted: #475569;
+  --button-primary-background-fill: #c2410c;
+  --button-primary-background-fill-hover: #9a3412;
+  --button-primary-text-color: #ffffff;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ats-muted: #94a3b8;
-  }
+.dark, body.dark {
+  --ats-muted: #cbd5e1;
+  color-scheme: dark;
+}
+:focus-visible {
+  outline: 2px solid #fb923c !important;
+  outline-offset: 2px !important;
+}
+.tab-nav button.selected {
+  color: #9a3412 !important;
+}
+.dark .tab-nav button.selected, body.dark .tab-nav button.selected {
+  color: #fdba74 !important;
 }
 .ats-shell { max-width: 1120px; margin: 0 auto; }
 .ats-card {
@@ -390,7 +402,7 @@ def build_interface() -> gr.Blocks:
 
             with gr.Row():
                 with gr.Column(scale=1):
-                    gr.Markdown("### 1. Candidate CV")
+                    gr.Markdown("## 1. Candidate CV")
                     with gr.Tabs(selected="upload") as cv_tabs:
                         with gr.Tab("Upload CV", id="upload"):
                             cv_file = gr.File(
@@ -406,7 +418,7 @@ def build_interface() -> gr.Blocks:
                             )
 
                 with gr.Column(scale=1):
-                    gr.Markdown("### 2. Job Description")
+                    gr.Markdown("## 2. Job Description")
                     jd_paste = gr.Textbox(
                         label="Paste Job Description",
                         lines=10,
@@ -420,7 +432,7 @@ def build_interface() -> gr.Blocks:
 
             run_btn = gr.Button("3. Analyze Fit", variant="primary", size="lg")
 
-            gr.Markdown("### Results")
+            gr.Markdown("## Results")
             prob_out = gr.HTML(label="Calibrated Verdict & Probabilities")
             meta_out = gr.HTML(label="Profile & JD Skill Coverage")
             read_out = gr.HTML(label="What the Model Read")

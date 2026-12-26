@@ -1,0 +1,191 @@
+{
+  "A_extraction": [
+    {
+      "id": "A01_single_col_pdf",
+      "file": "single.pdf",
+      "expect_ok": true,
+      "is_err": false,
+      "has_traceback": false,
+      "time_s": 2.151,
+      "peak_rss_mb": 529.61,
+      "passed": true,
+      "message": "Potential Fit Probabilities are temperature-calibrated (T=1.89) for NEW job descriptions (S2 Cold-JD). Good Fit 15.4% Potential Fit 49.0% No Fit 35.6% Expected-"
+    },
+    {
+      "id": "A02_two_col_pdf",
+      "file": "twocol.pdf",
+      "expect_ok": true,
+      "is_err": true,
+      "has_traceback": false,
+      "time_s": 1.294,
+      "peak_rss_mb": 529.65,
+      "passed": false,
+      "message": "Analysis Error Validation Error: Resume text is too short (&lt; 20 words)."
+    },
+    {
+      "id": "A03_docx_tables_bullets",
+      "file": "rich.docx",
+      "expect_ok": true,
+      "is_err": true,
+      "has_traceback": false,
+      "time_s": 1.368,
+      "peak_rss_mb": 539.29,
+      "passed": false,
+      "message": "Analysis Error Validation Error: Resume text is too short (&lt; 20 words)."
+    },
+    {
+      "id": "A04_txt",
+      "file": "cv.txt",
+      "expect_ok": true,
+      "is_err": false,
+      "has_traceback": false,
+      "time_s": 1.789,
+      "peak_rss_mb": 540.19,
+      "passed": true,
+      "message": "Potential Fit Probabilities are temperature-calibrated (T=1.89) for NEW job descriptions (S2 Cold-JD). Good Fit 15.4% Potential Fit 49.0% No Fit 35.6% Expected-"
+    },
+    {
+      "id": "A05_scanned_pdf",
+      "file": "scanned.pdf",
+      "expect_ok": false,
+      "is_err": true,
+      "has_traceback": false,
+      "time_s": 1.287,
+      "peak_rss_mb": 540.34,
+      "passed": true,
+      "message": "Analysis Error No text found (scanned CVs need OCR, not supported)"
+    },
+    {
+      "id": "A06_encrypted_pdf",
+      "file": "enc.pdf",
+      "expect_ok": false,
+      "is_err": true,
+      "has_traceback": false,
+      "time_s": 1.293,
+      "peak_rss_mb": 540.39,
+      "passed": true,
+      "message": "Analysis Error Encrypted PDFs are not supported. Please upload an unencrypted PDF."
+    },
+    {
+      "id": "A07_corrupted_pdf",
+      "file": "corrupt.pdf",
+      "expect_ok": false,
+      "is_err": true,
+      "has_traceback": false,
+      "time_s": 1.282,
+      "peak_rss_mb": 540.43,
+      "passed": true,
+      "message": "Analysis Error Could not read PDF file: Stream has ended unexpectedly"
+    },
+    {
+      "id": "A08_txt_renamed_pdf",
+      "file": "fake.pdf",
+      "expect_ok": false,
+      "is_err": true,
+      "has_traceback": false,
+      "time_s": 1.277,
+      "peak_rss_mb": 540.45,
+      "passed": true,
+      "message": "Analysis Error Invalid PDF signature: file content does not match .pdf extension."
+    },
+    {
+      "id": "A09_zip_renamed_docx",
+      "file": "fake.docx",
+      "expect_ok": false,
+      "is_err": true,
+      "has_traceback": false,
+      "time_s": 1.318,
+      "peak_rss_mb": 540.47,
+      "passed": true,
+      "message": "Analysis Error Invalid DOCX archive: missing word/document.xml."
+    },
+    {
+      "id": "A10_zero_byte",
+      "file": "empty.txt",
+      "expect_ok": false,
+      "is_err": true,
+      "has_traceback": false,
+      "time_s": 1.27,
+      "peak_rss_mb": 540.5,
+      "passed": true,
+      "message": "Analysis Error Uploaded file is empty."
+    },
+    {
+      "id": "A11_oversized_6mb",
+      "file": "big.txt",
+      "expect_ok": false,
+      "is_err": true,
+      "has_traceback": false,
+      "time_s": 1.323,
+      "peak_rss_mb": 540.53,
+      "passed": true,
+      "message": "Analysis Error File exceeds maximum allowed size of 5 MB."
+    },
+    {
+      "id": "A12_20page_pdf",
+      "file": "twenty.pdf",
+      "expect_ok": false,
+      "is_err": true,
+      "has_traceback": false,
+      "time_s": 1.285,
+      "peak_rss_mb": 540.59,
+      "passed": true,
+      "message": "Analysis Error PDF has 20 pages, exceeding the 10-page limit."
+    },
+    {
+      "id": "A13_multilingual_emoji",
+      "file": "multi.txt",
+      "expect_ok": true,
+      "is_err": false,
+      "has_traceback": false,
+      "time_s": 1.783,
+      "peak_rss_mb": 542.7,
+      "passed": true,
+      "message": "No Fit Probabilities are temperature-calibrated (T=1.89) for NEW job descriptions (S2 Cold-JD). Good Fit 9.6% Potential Fit 44.8% No Fit 45.6% Expected-fit inde"
+    }
+  ],
+  "A_metrics": {
+    "heading_precision": 1.0,
+    "heading_recall": 1.0,
+    "years_experience_mae": 0.0,
+    "skill_recall": 1.0,
+    "c5_30_pdf_extract_ok": 30
+  },
+  "B_consistency": {
+    "n_pairs": 200,
+    "n_pdf_pairs": 30,
+    "paste_vs_txt_max_diff": 0.0311,
+    "paste_vs_txt_mean_diff": 0.000155,
+    "paste_vs_txt_agreement": 1.0,
+    "paste_vs_docx_max_diff": 0.0311,
+    "paste_vs_docx_mean_diff": 0.000155,
+    "paste_vs_docx_agreement": 1.0,
+    "paste_vs_pdf_max_diff": 0.2604,
+    "paste_vs_pdf_mean_diff": 0.025104,
+    "paste_vs_pdf_agreement": 0.9667,
+    "app_vs_training_max_diff": 0.03446168,
+    "app_vs_training_agreement": 1.0
+  },
+  "C_behaviour": {
+    "determinism_ok": true,
+    "jd_swap_50_orig_mean_p_good": 0.251,
+    "jd_swap_50_unrel_mean_p_good": 0.1492,
+    "jd_swap_50_mean_drop": 0.1018,
+    "shuffled_section_verdict": "Potential Fit",
+    "shuffled_section_p_good": 0.1444,
+    "long_cv_visible_wp": 254,
+    "long_cv_truncated": true,
+    "five_concurrent_ok": true
+  },
+  "D_security": {
+    "xss_escaped_all_panels": true,
+    "null_bytes_rejected": true,
+    "docx_zip_bomb_rejected": true,
+    "pdf_10k_pages_rejected": true,
+    "pdf_10k_time_s": 2.19,
+    "cache_before_cleanup_count": 40,
+    "log_has_canary": false,
+    "cache_has_canary": false
+  },
+  "peak_rss_mb": 542.7
+}
