@@ -6,15 +6,15 @@ import subprocess
 import sys
 import time
 
-from gradio_client import Client
 import pytest
-import requests
 
 from src.ats.serving.pipeline import SYNTHETIC_SAMPLES
 
 
 @pytest.mark.heavy
 def test_gradio_client_smoke():
+    from gradio_client import Client
+    import requests
     proc = subprocess.Popen(
         [sys.executable, "app.py"],
         stdout=subprocess.PIPE,
