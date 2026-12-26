@@ -4,11 +4,12 @@
   "verification_command": "kaggle kernels output <slug> -p <tempdir>",
   "artifacts": [
     {
-      "path": ".kaggle_kernels/probe_cpu_out/probe_results.json",
+      "path": "reports/probe_cpu_results.json",
       "sha256": "03fb8f6e85407ef3012b925939d49382d419b9257714f83a98d87ca4d0b44dcf",
       "kernel_slug": "prantakumerpandit390/ats-probe-cpu",
+      "kernel_output_filename": "probe_results.json",
       "verified_date": "2026-12-26",
-      "tracked_in_git": false
+      "tracked_in_git": true
     },
     {
       "path": "reports/probe_results.json",

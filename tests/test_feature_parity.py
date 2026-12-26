@@ -5,6 +5,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 import joblib
+import transformers
+
+# Pre-resolve lazy attribute before datasets._dill inspects sys.modules["transformers"]
+_ = transformers.PreTrainedTokenizerBase
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
