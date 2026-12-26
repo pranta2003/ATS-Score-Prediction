@@ -140,7 +140,7 @@ def test_xss_strings_escaped_in_html_renderers():
     xss = '<script>alert("xss")</script> <img src=x onerror=alert(1)>'
     fake_result = {
         "verdict": "Good Fit",
-        "composite_fit_index": 80.0,
+        "expected_fit_index": 80.0,
         "temperature": 1.89,
         "probabilities": {"Good Fit": 0.7, "Potential Fit": 0.2, "No Fit": 0.1},
         "warnings": [xss],
@@ -168,4 +168,148 @@ def test_xss_strings_escaped_in_html_renderers():
         assert "<img " not in html_out
         assert "&lt;script&gt;" in html_out
         assert "&lt;img " in html_out
+
+
+def test_phone_masking_preserves_year_ranges_and_masks_real_phones():
+    sample = (
+        "Experience (2022-2026), earlier role 2018-2022 and 2018 - 2022, "
+        "Jan 2019 - Mar 2021, 2020-present. "
+        "Phones: +880 1712-345678, +1 555 123 4567, (555) 123-4567, 555-123-4567, 01712345678."
+    )
+    masked = mask_contact_info(sample)
+    for yr in ("(2022-2026)", "2018-2022", "2018 - 2022", "Jan 2019 - Mar 2021", "2020-present"):
+        assert yr in masked
+    for ph in ("+880 1712-345678", "+1 555 123 4567", "(555) 123-4567", "555-123-4567", "01712345678"):
+        assert ph not in masked
+    assert masked.count("[PHONE REDACTED]") == 5
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("B.S. in Computer Science", "Bachelor's"),
+        ("BS Computer Engineering", "Bachelor's"),
+        ("B.Sc. in Mathematics", "Bachelor's"),
+        ("BSc Physics", "Bachelor's"),
+        ("B.Tech in IT", "Bachelor's"),
+        ("B.E. Mechanical", "Bachelor's"),
+        ("Bachelor of Science", "Bachelor's"),
+        ("M.S. in Data Science", "Master's"),
+        ("M.Sc. Statistics", "Master's"),
+        ("MBA Finance", "Master's"),
+        ("M.Tech AI", "Master's"),
+        ("Master of Engineering", "Master's"),
+        ("Ph.D in Machine Learning", "Doctorate / PhD"),
+        ("PhD Chemistry", "Doctorate / PhD"),
+        ("Diploma in Web Development", "Associate / Diploma"),
+        ("Associate Degree in Business", "Associate / Diploma"),
+    ],
+)
+def test_degree_detection_variants(text, expected):
+    meta = extract_display_metadata(text)
+    assert meta["highest_degree"] == expected
+
+
+def test_docx_zip_bomb_rejected(tmp_path):
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("word/document.xml", "<w:document><w:body><w:p>Hello</w:p></w:body></w:document>")
+        zf.writestr("word/bomb.txt", b"A" * (31 * 1024 * 1024))
+    bomb = tmp_path / "bomb.docx"
+    bomb.write_bytes(buf.getvalue())
+    assert bomb.stat().st_size < MAX_FILE_BYTES
+    with pytest.raises(ParseError, match="30 MB|compression ratio|zip bomb"):
+        validate_and_extract_text(bomb)
+
+
+def test_pdf_10000_pages_rejected_quickly(tmp_path):
+    import time
+
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    for _ in range(10_000):
+        writer.add_blank_page(width=72, height=72)
+    big_pdf = tmp_path / "ten_thousand_pages.pdf"
+    with open(big_pdf, "wb") as f:
+        writer.write(f)
+
+    t0 = time.perf_counter()
+    with pytest.raises(ParseError, match="page"):
+        validate_and_extract_text(big_pdf)
+    assert (time.perf_counter() - t0) < 15.0
+
+
+def test_extraction_timeout_returns_friendly_error(monkeypatch, tmp_path):
+    import time
+    import src.ats.serving.parse as parse_mod
+
+    p = tmp_path / "slow.pdf"
+    p.write_bytes(_make_pdf_bytes(["Summary\nSenior Engineer"]))
+
+    def _slow(_raw):
+        time.sleep(0.5)
+        return "slow", 1
+
+    monkeypatch.setattr(parse_mod, "_extract_pdf_text", _slow)
+    with pytest.raises(ParseError, match="timed out"):
+        validate_and_extract_text(p, timeout_seconds=0.05)
+
+
+def test_skills_vocab_and_aliases_no_generic_words():
+    from src.ats.serving.pipeline import SYNTHETIC_SAMPLES
+    from src.ats.serving.skills import extract_serving_skills, load_skills_vocab
+
+    vocab = load_skills_vocab()
+    assert 500 <= len(vocab) <= 2000
+
+    aliased = extract_serving_skills("Built ML pipelines with JS, K8s, sklearn, and Postgres.")
+    assert {"machine learning", "javascript", "kubernetes", "scikit-learn", "postgresql"}.issubset(aliased)
+
+    forbidden = {"and", "the", "for", "years", "synthetic", "senior", "description", "hiring", "strongly", "related", "field", "computer", "science"}
+    for sample in SYNTHETIC_SAMPLES.values():
+        r_skills = extract_serving_skills(sample["resume"])
+        j_skills = extract_serving_skills(sample["jd"])
+        assert not (r_skills & forbidden)
+        assert not (j_skills & forbidden)
+
+
+def test_true_skills_count_not_capped_at_40():
+    from src.ats.serving.skills import load_skills_vocab
+
+    vocab = load_skills_vocab()
+    many = ", ".join(vocab[:55])
+    meta = extract_display_metadata(f"Skills: {many}")
+    assert meta["skills_count"] >= 45
+    assert len(meta["skills_found"]) == 40
+
+
+def test_token_window_uses_254_usable_wordpieces():
+    from src.ats.serving.pipeline import _compute_token_window
+
+    class _FakeTok:
+        def __call__(self, text, add_special_tokens=False, return_offsets_mapping=True):
+            words = text.split()
+            ids = list(range(len(words)))
+            offsets = []
+            pos = 0
+            for w in words:
+                idx = text.index(w, pos)
+                offsets.append((idx, idx + len(w)))
+                pos = idx + len(w)
+            return {"input_ids": ids, "offset_mapping": offsets}
+
+    class _FakeModel:
+        tokenizer = _FakeTok()
+
+    long_txt = " ".join(f"w{i}" for i in range(300))
+    win = _compute_token_window(long_txt, max_wp=254, model=_FakeModel())
+    assert win["visible_wordpieces"] == 254
+    assert win["total_wordpieces"] == 300
+    assert win["truncated"] is True
+
+
 

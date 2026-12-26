@@ -38,11 +38,11 @@ The table below catalogs every historical discrepancy between unverified values 
 
 - **Diagnosis of Prior Architecture**: The original attempt reported $R^2 = 0.43$ (XGBoost) and $R^2 = 0.29$ (ensemble) on `0xnbk/resume-ats-score-v1-en`. Our Phase 1 & Phase 2 audit revealed this was caused by arbitrary regression targets mapped onto 3 discrete underlying classes (`Good Fit`, `Potential Fit`, `No Fit`), high pair duplication, and a leaky random train/val split. Direct discrete classification on the underlying ground truth yields **65.81% accuracy** and **0.8300 ROC-AUC** under cold-resume evaluation (`reports/triage_results/control_direct_classification.json`).
 - **Dataset Selection**: `cnamuangtoun/resume-job-description-fit` (C5) was audited and selected as the primary benchmark (643 unique resumes, 351 unique JDs, 8000 pairs).
-- **Empirical Generalization Hierarchy on C5**:
-  - **Cold-Resume (S1)**: 65.83% accuracy [63.53%, 68.28%], 63.10% Macro-F1, **0.8292 Macro ROC-AUC**.
-  - **Cold-JD (S2)**: 55.21% accuracy [52.76%, 57.54%], 43.70% Macro-F1, **0.7111 Macro ROC-AUC**.
-  - **Double-Cold (S3)**: Across evaluated models under S3 (20 seeds), accuracy ranges from **51.15% (LightGBM)** to **51.33% (XGBoost)** [51.27% Logistic Regression], against a **52.53%** majority baseline (39.87% Macro-F1, **0.6541 to 0.6691 Macro ROC-AUC**). In the 5-seed verification gate, accuracy was **54.24%** [46.02%, 64.87%].
-- **Key Insight (The Base-Rate Trap)**: Models evaluated on Cold-Resume (S1) heavily exploit repeated JD prior probabilities (out-of-fold JD prior alone yields 60.82% accuracy). When deployed against unseen job descriptions (S2/S3), that prior vanishes. Claims of >90% accuracy on this task under honest double-cold evaluation are not supported by any evaluated model on C5 (under S3, accuracy across evaluated models ranges from 51.15% [LightGBM] to 51.33% [XGBoost] across 20 seeds, against ~49-52% majority baseline; 5-seed gate: 54.24%).
+- **Empirical Generalization Hierarchy on C5 (Canonical J1)**:
+  - **Cold-Resume (S1)**: 66.03% accuracy [63.75%, 68.37%], 63.13% Macro-F1, **0.8317 Macro ROC-AUC** (`50.00%` majority, `60.21%` JD-prior).
+  - **Cold-JD (S2)**: 55.45% accuracy [53.36%, 57.89%], 43.84% Macro-F1, **0.7267 Macro ROC-AUC** (`50.00%` majority, `49.35%` resume-prior).
+  - **Double-Cold (S3)**: Across evaluated J1 models (20 seeds), accuracy ranges from **51.15% (LightGBM)** to **51.33% (XGBoost)** [51.27% Logistic Regression], against a **49.23%** majority baseline (37.51% LightGBM Macro-F1, **0.6541 to 0.6691 Macro ROC-AUC**). In the separate 5-seed verification gate, LightGBM accuracy was **54.24%** [46.02%, 64.87%].
+- **Key Insight (The Base-Rate Trap)**: Models evaluated on Cold-Resume (S1) heavily exploit repeated JD prior probabilities (J1 JD-prior alone yields 60.21% accuracy). When deployed against unseen job descriptions (S2/S3), that prior vanishes. Claims of >90% accuracy on this task under honest double-cold evaluation are not supported by any evaluated model on C5 (J1 S3 accuracy: 51.15%–51.33% across 20 seeds vs 49.23% majority; 5-seed gate: 54.24%).
 
 ---
 
@@ -52,7 +52,7 @@ To protect developer workstation constraints (4-thread Intel i5, 8 GB RAM, no GP
 - **Control Plane (Local Workstation)**:
   - Repository management, code editing, unit testing (`pytest`), rapid smoke testing (`--smoke`, <13 s), git operations, and documentation.
 - **Compute Plane (Kaggle Cloud via `scripts/kaggle_run.py`)**:
-  - Hardware: **4 vCPUs, 31.35 GB RAM, 2 × NVIDIA Tesla T4 GPUs (13.0, 2.11.0+cu130)**.
+  - Hardware (`reports/probe_results.json`): **4 vCPUs, 31.35 GB RAM, `gpu: {"available": true, "device_count": 2, "device_name": "Tesla T4", "cuda_version": "13.0"}`, `torch: "2.11.0+cu130"`**.
   - Full Internet connectivity (PyPI, HuggingFace Hub, Google verified HTTP 200).
   - Preinstalled libraries: `torch 2.11.0+cu130`, `transformers 5.20.2`, `sentence_transformers 5.7.0`, `lightgbm 4.6.0`, `xgboost 3.4.1`, `scikit-learn 1.6.1`.
   - Security: Zero credentials stored in repository; authentication handled strictly via standard Kaggle OAuth / environment secrets.
@@ -175,11 +175,11 @@ To ensure zero ambiguity across sweeps, the table below compares the 5-seed veri
 | **S1: Cold-Resume** | 5-Fold Verification Gate | 5 Folds (8,000 pairs) | LightGBM (T2 Dense) | 65.83% | 0.8292 | 0.8927 (Fold mean) | `reports/c5_verification_results.json` |
 | | J1 Benchmark Sweep | 5 Folds (8,000 pairs) | LightGBM | 66.03% | 0.8317 | NOT AVAILABLE | `reports/j1_sweep_results.json` |
 | | Feature Ablation Sweep | 5 Folds (8,000 pairs) | LightGBM (T2 Dense) | 66.57% | 0.8315 | NOT AVAILABLE | `reports/c5_feature_ablation_results.json` |
-| | Out-of-Fold Predictions | 8,000 pairs concatenated | LightGBM (T2 Dense) | 65.83% | 0.8292 | 0.8970 (Global) | `results/missing_statistics.json` |
+| | Out-of-Fold Predictions (`c5_lightgbm_oof_predictions.parquet`) | 8,000 pairs concatenated | LightGBM (T2 Dense) | 66.50% | 0.8351 | 0.8965 (`missing_stats`: 0.8970) | `results/binary_tasks_results.json` |
 | **S2: Cold-JD** | 5-Fold Verification Gate | 5 Folds (8,000 pairs) | LightGBM (T2 Dense) | 55.21% | 0.7111 | 0.7648 (Fold mean) | `reports/c5_verification_results.json` |
 | | J1 Benchmark Sweep | 5 Folds (8,000 pairs) | LightGBM | 55.45% | 0.7267 | NOT AVAILABLE | `reports/j1_sweep_results.json` |
 | | Feature Ablation Sweep | 5 Folds (8,000 pairs) | LightGBM (T2 Dense) | 55.99% | 0.7290 | NOT AVAILABLE | `reports/c5_feature_ablation_results.json` |
-| | Out-of-Fold Predictions | 8,000 pairs concatenated | LightGBM (T2 Dense) | 55.21% | 0.7111 | 0.7767 (Global) | `results/missing_statistics.json` |
+| | Out-of-Fold Predictions (`c5_lightgbm_oof_predictions.parquet`) | 8,000 pairs concatenated | LightGBM (T2 Dense) | 55.59% | 0.7180 | 0.7774 (`missing_stats`: 0.7767) | `results/binary_tasks_results.json` |
 | **S3: Double-Cold**| 5-Seed Verification Gate | 5 Independent Seeds | LightGBM (T2 Dense) | 54.24% | 0.6562 | 0.6983 (Seed mean) | `reports/c5_verification_results.json` |
 | | J1 Benchmark Sweep | 20 Independent Seeds | LightGBM | 51.15% | 0.6691 | NOT AVAILABLE | `reports/j1_sweep_results.json` |
 | | Feature Ablation Sweep | 20 Independent Seeds | LightGBM (T2 Dense) | 51.66% | 0.6704 | NOT AVAILABLE | `reports/c5_feature_ablation_results.json` |
@@ -297,7 +297,7 @@ Governed by [DECISIONS.md](harness/DECISIONS.md):
 - **ADR-001**: Local workstation for code/tests (`<60s`); heavy sweeps/DL on Kaggle Cloud.
 - **ADR-002**: Document-level embedding caching (~5,400x speedup, 0.11s assembly).
 - **ADR-003**: Pre-registered grouped protocols (S1, S2, S3) to prevent leakage.
-- **ADR-004**: C5 primary benchmark with ground-truth recruiter labels.
+- **ADR-004**: C5 primary benchmark; label provenance undocumented.
 - **ADR-005**: Vectorized cluster bootstrap (1,000 CIs in 0.02s).
 
 ---

@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 from scipy.special import softmax
 
-from src.ats.rubric import extract_keywords
+from src.ats.serving.skills import extract_serving_skills
 from src.ats.serving.parse import (
     MAX_TEXT_CHARS,
     extract_display_metadata,
@@ -37,11 +37,11 @@ _lgb_model = None
 _model_meta: dict[str, Any] = {}
 
 TRUNCATION_LIMITATION_TEXT = (
-    "The model reads only the beginning of each document (about the first 256 word-pieces)."
+    "The model reads only the beginning of each document (about the first 250 word-pieces)."
 )
 
 SYNTHETIC_SAMPLES: dict[str, dict[str, str]] = {
-    "Synthetic Sample 1 — Backend ML Engineer (Strong Match)": {
+    "Sample 1: ML-engineer CV + ML-engineer JD": {
         "resume": (
             "SYNTHETIC CANDIDATE — Alex Rivera (Invented Sample)\n"
             "Summary\n"
@@ -64,7 +64,7 @@ SYNTHETIC_SAMPLES: dict[str, dict[str, str]] = {
             "Experience with SQL, Git, and automated pytest CI pipelines is strongly preferred."
         ),
     },
-    "Synthetic Sample 2 — Retail Store Supervisor vs Cloud Architect (Mismatch)": {
+    "Sample 2: retail-supervisor CV + cloud-security JD": {
         "resume": (
             "SYNTHETIC CANDIDATE — Jordan Taylor (Invented Sample)\n"
             "Summary\n"
@@ -146,8 +146,8 @@ def extract_serving_features(resume_text: str, jd_text: str, model=None) -> np.n
     return np.hstack([r_emb, j_emb, diff, mult, cos])
 
 
-def _compute_token_window(text: str, max_wp: int = 256, model=None) -> dict[str, Any]:
-    """Compute what fraction of text falls inside the first `max_wp` WordPiece tokens."""
+def _compute_token_window(text: str, max_wp: int = 254, model=None) -> dict[str, Any]:
+    """Compute what fraction of text falls inside the usable content WordPiece budget (254 = 256 - [CLS]/[SEP])."""
     tok = getattr(model if model is not None else _sbert_model, "tokenizer", None)
     if tok is not None and callable(tok):
         try:
@@ -242,8 +242,9 @@ def analyze(
     confidence = float(cal_probs[pred_idx])
     fit_index = round(float(cal_probs[1] * 50.0 + cal_probs[2] * 100.0), 1)
 
-    res_window = _compute_token_window(r_text, max_wp=256, model=sbert)
-    jd_window = _compute_token_window(j_text, max_wp=256, model=sbert)
+    usable_wp = max(int(getattr(sbert, "max_seq_length", 256)) - 2, 1)
+    res_window = _compute_token_window(r_text, max_wp=usable_wp, model=sbert)
+    jd_window = _compute_token_window(j_text, max_wp=usable_wp, model=sbert)
     if res_window["truncated"] or jd_window["truncated"]:
         warnings.append(TRUNCATION_LIMITATION_TEXT)
 
@@ -254,8 +255,8 @@ def analyze(
     ]
     metadata = extract_display_metadata(r_text, raw_sections)
 
-    res_kw = extract_keywords(r_text)
-    jd_kw = extract_keywords(j_text)
+    res_kw = extract_serving_skills(r_text)
+    jd_kw = extract_serving_skills(j_text)
     matched_skills = sorted(res_kw & jd_kw)
     missing_skills = sorted(jd_kw - res_kw)
 
@@ -268,7 +269,7 @@ def analyze(
     export_json = {
         "verdict": verdict,
         "confidence": round(confidence, 4),
-        "composite_fit_index": fit_index,
+        "expected_fit_index": fit_index,
         "probabilities": prob_dict,
         "calibration_temperature": temp,
         "calibration_note": "Probabilities are temperature-calibrated for NEW job descriptions (S2 Cold-JD).",
@@ -292,7 +293,7 @@ def analyze(
     return {
         "verdict": verdict,
         "confidence": confidence,
-        "composite_fit_index": fit_index,
+        "expected_fit_index": fit_index,
         "probabilities": prob_dict,
         "temperature": temp,
         "sections": masked_sections,
