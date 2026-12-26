@@ -277,6 +277,21 @@ CUSTOM_CSS = """
 """
 
 
+def healthz() -> dict[str, Any]:
+    """Readiness probe endpoint for Gradio/HTTP clients."""
+    st = get_model_status()
+    ready = bool(st["ready"]) if _models_ready is None else bool(_models_ready)
+    err = st["error"] if _load_error is None else _load_error
+    return {"ready": ready, "error": err}
+
+
+def _healthz_label() -> str:
+    h = healthz()
+    if h["error"]:
+        return f"Model error: {h['error']}"
+    return "Model status: Ready" if h["ready"] else "Model status: Loading in background..."
+
+
 def build_interface() -> gr.Blocks:
     with gr.Blocks(title="ATS Score Prediction — Research Prototype") as demo:
         with gr.Column(elem_classes=["ats-shell"]):
@@ -284,6 +299,10 @@ def build_interface() -> gr.Blocks:
                 "# ATS Score Prediction (Research Prototype)\n"
                 "Calibrated 3-class LightGBM (`T2 Dense`, `all-MiniLM-L6-v2`) with CV upload, section parsing, and token-window inspection."
             )
+            status_md = gr.Markdown(value=_healthz_label)
+            health_btn = gr.Button("Check Model Readiness", size="sm", variant="secondary")
+            health_json = gr.JSON(visible=False)
+            health_btn.click(fn=healthz, outputs=[health_json], api_name="healthz")
             gr.Markdown(
                 "> **Upload Notice:** Uploaded-CV layouts differ from the benchmark's plain text; "
                 "the model was **not validated on uploaded CVs**, and two-column PDFs may extract badly."

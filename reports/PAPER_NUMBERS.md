@@ -55,7 +55,7 @@ This file compiles every quantitative claim and metric reported across `docs/PAP
 - C5 Token Visibility Fractions (`all-MiniLM-L6-v2` WordPiece, n = 8,000 pairs):
   - Resumes (mean 1,154.9 WP, median 1,016.0): mean fraction visible at 256 WP = 0.2717 (99.95% truncated)
   - JDs (mean 519.0 WP, median 440.0): mean fraction visible at 256 WP = 0.6151 (72.79% truncated)
-  - Cross-encoder pairs (mean 1,673.9 WP, median 1,560.0): mean fraction visible at 512 WP = 0.3536 (99.55% truncated)
+  - Cross-encoder pairs (mean 1,676.9 WP with special tokens, median 1,563.0): mean fraction visible at 512 WP (excluding special tokens) = 0.3536; **99.58% (7,966 / 8,000 pairs)** exceed 512 tokens with special tokens (`results/missing_statistics.json`).
 - Verified Bit-Level Feature Parity: Max difference between serving extraction and cached training feature = 8.01e-08 across 50 tested pairs.
 - End-to-end Serving Latency (~1870 words): ~933 ms average (range: 390.86 ms - 1620.04 ms on laptop CPU).
 

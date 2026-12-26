@@ -289,6 +289,56 @@
         },
         "n_samples": 8000
       }
+    },
+    "paired_diff_vs_jd_prior": {
+      "task1_3class": {
+        "delta_accuracy": {
+          "mean": 0.0644,
+          "ci95": [
+            0.0493,
+            0.0792
+          ]
+        },
+        "delta_roc_auc": {
+          "mean": 0.0573,
+          "ci95": [
+            0.0433,
+            0.0725
+          ]
+        }
+      },
+      "task2_good_vs_nofit": {
+        "delta_accuracy": {
+          "mean": 0.0427,
+          "ci95": [
+            0.0294,
+            0.0559
+          ]
+        },
+        "delta_roc_auc": {
+          "mean": 0.0461,
+          "ci95": [
+            0.0349,
+            0.0581
+          ]
+        }
+      },
+      "task3_fit_vs_nofit": {
+        "delta_accuracy": {
+          "mean": 0.0676,
+          "ci95": [
+            0.0497,
+            0.0871
+          ]
+        },
+        "delta_roc_auc": {
+          "mean": 0.1031,
+          "ci95": [
+            0.0841,
+            0.1244
+          ]
+        }
+      }
     }
   },
   "S2_cold_jd": {
@@ -576,6 +626,56 @@
           ]
         },
         "n_samples": 8000
+      }
+    },
+    "paired_diff_vs_resume_prior": {
+      "task1_3class": {
+        "delta_accuracy": {
+          "mean": 0.0583,
+          "ci95": [
+            0.0353,
+            0.0802
+          ]
+        },
+        "delta_roc_auc": {
+          "mean": 0.0943,
+          "ci95": [
+            0.0642,
+            0.1242
+          ]
+        }
+      },
+      "task2_good_vs_nofit": {
+        "delta_accuracy": {
+          "mean": 0.0567,
+          "ci95": [
+            0.0202,
+            0.0938
+          ]
+        },
+        "delta_roc_auc": {
+          "mean": 0.111,
+          "ci95": [
+            0.0591,
+            0.1613
+          ]
+        }
+      },
+      "task3_fit_vs_nofit": {
+        "delta_accuracy": {
+          "mean": 0.0429,
+          "ci95": [
+            0.0132,
+            0.0728
+          ]
+        },
+        "delta_roc_auc": {
+          "mean": 0.1041,
+          "ci95": [
+            0.0816,
+            0.1284
+          ]
+        }
       }
     }
   }
