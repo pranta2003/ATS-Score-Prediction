@@ -183,6 +183,11 @@ The complete machine learning workflow, including data processing, feature gener
 
 ats-score-prediction-project.ipynb
 
+## Data Setup
+
+Local CSVs (`train.csv`, `validation.csv`) for the Phase 1 control dataset (`0xnbk/resume-ats-score-v1-en`) are not committed to git.
+Download them from Hugging Face (`0xnbk/resume-ats-score-v1-en`) or Kaggle (`C5` / `c4_surendra` datasets) into `<repo>/data` (default) or set `ATS_DATA_DIR` to the folder containing `train.csv` and `validation.csv`.
+
 ## 📄 License
 
 This project is licensed under the MIT License.

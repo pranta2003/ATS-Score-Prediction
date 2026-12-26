@@ -1,6 +1,9 @@
 import os
+from pathlib import Path
 import pandas as pd
 from .base import BaseDatasetAdapter, compute_sha1
+
+_DEFAULT_DATA_DIR = Path(__file__).resolve().parents[3] / "data"
 
 
 class ControlAdapter(BaseDatasetAdapter):
@@ -12,10 +15,10 @@ class ControlAdapter(BaseDatasetAdapter):
         self.split = split
 
     def load_raw(self) -> pd.DataFrame:
-        # Check local files first
-        train_path = r"C:\Users\Hp\Downloads\ats_v2\train.csv"
-        val_path = r"C:\Users\Hp\Downloads\ats_v2\validation.csv"
-        if os.path.exists(train_path) and os.path.exists(val_path):
+        data_dir = Path(self.local_path) if self.local_path else Path(os.environ.get("ATS_DATA_DIR", _DEFAULT_DATA_DIR))
+        train_path = data_dir / "train.csv"
+        val_path = data_dir / "validation.csv"
+        if train_path.exists() and val_path.exists():
             df_tr = pd.read_csv(train_path)
             df_val = pd.read_csv(val_path)
             if self.split == "train":

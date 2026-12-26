@@ -49,3 +49,15 @@ def test_adapter_schema_and_integrity(adapter_name):
     # 4. Source dataset check
     assert (df["source_dataset"].astype(str).str.strip() == "").sum() == 0
 
+
+def test_control_local_csv_skips_when_absent(monkeypatch, tmp_path):
+    import os
+    from pathlib import Path
+    data_dir = Path(os.environ.get("ATS_DATA_DIR", tmp_path))
+    if not ((data_dir / "train.csv").exists() and (data_dir / "validation.csv").exists()):
+        pytest.skip("Control CSVs (train.csv, validation.csv) not present in ATS_DATA_DIR")
+    adapter = get_adapter("control", local_path=str(data_dir), split="validation")
+    df = adapter.load_raw()
+    assert len(df) > 0
+
+
