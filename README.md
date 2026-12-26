@@ -183,6 +183,27 @@ The complete machine learning workflow, including data processing, feature gener
 
 ats-score-prediction-project.ipynb
 
+## Use the App
+
+Launch locally:
+
+```bash
+python app.py
+```
+
+Then open `http://127.0.0.1:7860/` in your browser.
+
+- **Input:** Upload a CV (`PDF`, `DOCX`, or `TXT`; max 5 MB, max 10 PDF pages) or paste plain text, and paste/upload a job description.
+- **Cleanup:** Extraction cleanup is limited to line-break, soft-hyphenation, and whitespace normalization.
+- **Upload & Truncation Limitations:**
+  - Uploaded-CV layouts differ from the benchmark's plain text; the model was **not validated on uploaded CVs**, and two-column PDFs may extract badly.
+  - The model reads only the beginning of each document (about the first 256 word-pieces).
+- **Benchmark Results (C5, 8,000 pairs; `results/binary_tasks_results.json` & `reports/j1_sweep_results.json`):**
+  - **S1 (Cold Resume):** 3-class Acc `66.50%`, Good-vs-No-Fit AUC `0.8965`, Fit-vs-No-Fit AUC `0.7869`
+  - **S2 (Cold JD):** 3-class Acc `55.59%`, Good-vs-No-Fit AUC `0.7774`, Fit-vs-No-Fit AUC `0.7585`
+  - **S3 (Double Cold, 20-seed J1):** 3-class Acc `51.15%`
+- **Primary Host:** Hugging Face Spaces (`docs/HF_SPACES_GUIDE.md`). Render's free 512 MB tier may not fit the serving dependencies.
+
 ## Data Setup
 
 Local CSVs (`train.csv`, `validation.csv`) for the Phase 1 control dataset (`0xnbk/resume-ats-score-v1-en`) are not committed to git.

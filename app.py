@@ -1,230 +1,377 @@
-import os
-import threading
-import time
+"""Gradio Blocks UI for ATS Score Prediction (CV Upload & Text Analysis).
+
+UI-only layer delegating parsing to `src/ats/serving/parse.py` and inference
+to `src/ats/serving/pipeline.py`. No CV/JD text is stored or logged.
+"""
+
+from __future__ import annotations
+
+import html
 import json
-import numpy as np
-from scipy.special import softmax
+import os
+import tempfile
+from typing import Any
+
 import gradio as gr
-from src.ats.rubric import (
-    evaluate_formatting,
-    extract_keywords,
-    extract_years_experience,
-    extract_degree_level,
+
+from src.ats.serving.parse import ParseError, validate_and_extract_text
+from src.ats.serving.pipeline import (
+    SYNTHETIC_SAMPLES,
+    analyze,
+    ensure_models_loaded,
+    extract_serving_features,
+    get_model_status,
 )
 
-# ==========================================
-# Background model loader
-# ==========================================
-# Opening the port FIRST prevents Render's "Port scan timeout reached, no open
-# ports detected" error, while loading heavy neural models asynchronously.
-
-_models_ready = False
-_load_error = None
+_models_ready: bool | None = None
+_load_error: str | None = None
 sbert_model = None
 lgb_model = None
-model_meta = {}
+model_meta: dict[str, Any] | None = None
 
 
-def _load_models():
-    global _models_ready, _load_error, sbert_model, lgb_model, model_meta
-    try:
-        print("[Startup] Background thread: initializing dependencies and models...", flush=True)
-        import joblib
-        from sentence_transformers import SentenceTransformer
+def _render_probability_bars(result: dict[str, Any]) -> str:
+    probs = result["probabilities"]
+    verdict = html.escape(result["verdict"])
+    temp = result["temperature"]
+    colors = {
+        "Good Fit": "#15803d",
+        "Potential Fit": "#b45309",
+        "No Fit": "#b91c1c",
+    }
+    bars_html = []
+    for label in ("Good Fit", "Potential Fit", "No Fit"):
+        p = float(probs.get(label, 0.0))
+        pct = round(p * 100.0, 1)
+        color = colors[label]
+        bars_html.append(
+            f'<div class="ats-bar-row">'
+            f'  <div class="ats-bar-head"><span>{html.escape(label)}</span><span>{pct:.1f}%</span></div>'
+            f'  <div class="ats-bar-track"><div class="ats-bar-fill" style="width:{pct}%;background:{color};"></div></div>'
+            f"</div>"
+        )
+    warnings_html = ""
+    if result.get("warnings"):
+        items = "".join(f"<li>{html.escape(w)}</li>" for w in result["warnings"])
+        warnings_html = f'<div class="ats-warn-box"><strong>Notices:</strong><ul>{items}</ul></div>'
 
-        # 1. Load SBERT embedding backbone
-        sbert_model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-
-        # 2. Load LightGBM 3-class production classifier
-        base_dir = os.path.dirname(__file__)
-        model_path = os.path.join(base_dir, "models", "c5_lightgbm_final.joblib")
-        meta_path = os.path.join(base_dir, "models", "c5_lightgbm_final_meta.json")
-
-        if os.path.exists(model_path):
-            lgb_model = joblib.load(model_path)
-        else:
-            raise FileNotFoundError(f"Model file not found at {model_path}")
-
-        if os.path.exists(meta_path):
-            with open(meta_path, "r", encoding="utf-8") as f:
-                model_meta = json.load(f)
-
-        _models_ready = True
-        print("[Startup] Background thread: models successfully loaded and ready.", flush=True)
-    except Exception as e:
-        _load_error = str(e)
-        print(f"[Startup] Background thread ERROR loading models: {e}", flush=True)
-
-
-# Kick off model loading in background daemon thread immediately
-threading.Thread(target=_load_models, daemon=True).start()
-
-
-# ==========================================
-# Serving feature extraction (Feature Parity with T2 Dense)
-# ==========================================
-
-def extract_serving_features(resume_text: str, jd_text: str, model=None) -> np.ndarray:
-    """
-    Extract Tier 2 Dense semantic features (1,537-d) exactly matching training.
-    Features: [u (384), v (384), |u-v| (384), u*v (384), cos(u,v) (1)]
-    """
-    m = model if model is not None else sbert_model
-    if m is None:
-        raise RuntimeError("Embedding model is not loaded yet.")
-
-    # Unit-normalized embeddings (384-d each)
-    r_emb = m.encode([resume_text], normalize_embeddings=True).astype(np.float32)
-    j_emb = m.encode([jd_text], normalize_embeddings=True).astype(np.float32)
-
-    diff = np.abs(r_emb - j_emb)
-    mult = r_emb * j_emb
-    cos = np.sum(r_emb * j_emb, axis=1, keepdims=True)
-
-    return np.hstack([r_emb, j_emb, diff, mult, cos])
+    return (
+        f'<div class="ats-card">'
+        f'  <div class="ats-verdict-row">'
+        f'    <span class="ats-verdict-badge" style="background:{colors.get(result["verdict"], "#334155")};">{verdict}</span>'
+        f'    <span class="ats-fit-index">Composite Fit Index: <strong>{result["composite_fit_index"]:.1f} / 100</strong></span>'
+        f"  </div>"
+        f'  <p class="ats-muted">Probabilities are temperature-calibrated (T={temp:.2f}) for <strong>NEW job descriptions</strong> (S2 Cold-JD).</p>'
+        f'  {"".join(bars_html)}'
+        f'  {warnings_html}'
+        f"</div>"
+    )
 
 
-# ==========================================
-# Prediction function with temperature calibration & validation
-# ==========================================
+def _render_metadata_and_skills(result: dict[str, Any]) -> str:
+    meta = result["metadata"]
+    matched = result["jd_skill_coverage"]["matched"]
+    missing = result["jd_skill_coverage"]["missing"]
+
+    matched_chips = "".join(f'<span class="ats-chip ats-chip-ok">{html.escape(s)}</span>' for s in matched[:30])
+    if not matched_chips:
+        matched_chips = '<span class="ats-muted">No overlapping JD skills detected.</span>'
+
+    missing_chips = "".join(f'<span class="ats-chip ats-chip-miss">{html.escape(s)}</span>' for s in missing[:30])
+    if not missing_chips:
+        missing_chips = '<span class="ats-muted">No missing JD skills detected.</span>'
+
+    return (
+        f'<div class="ats-card">'
+        f'  <h4>Extracted Resume Profile (Display-Only, Contact Masked)</h4>'
+        f'  <div class="ats-meta-grid">'
+        f'    <div><span class="ats-muted">Word Count</span><br><strong>{meta["word_count"]}</strong></div>'
+        f'    <div><span class="ats-muted">Years Experience</span><br><strong>{meta["years_experience"]}</strong></div>'
+        f'    <div><span class="ats-muted">Highest Degree</span><br><strong>{html.escape(str(meta["highest_degree"]))}</strong></div>'
+        f'    <div><span class="ats-muted">Skills Detected</span><br><strong>{len(meta["skills_found"])}</strong></div>'
+        f"  </div>"
+        f'  <h4>JD Skill Coverage Checklist (Coverage Only, Not a Score)</h4>'
+        f'  <div class="ats-chips-group"><div class="ats-muted">Matched ({len(matched)})</div>{matched_chips}</div>'
+        f'  <div class="ats-chips-group"><div class="ats-muted">Missing ({len(missing)})</div>{missing_chips}</div>'
+        f"</div>"
+    )
+
+
+def _render_sections(result: dict[str, Any]) -> str:
+    cards = []
+    for idx, sec in enumerate(result["sections"]):
+        name = html.escape(sec["name"])
+        content = html.escape(sec["content"]).replace("\n", "<br>")
+        open_attr = " open" if idx == 0 else ""
+        cards.append(
+            f'<details class="ats-details"{open_attr}>'
+            f"  <summary>{name}</summary>"
+            f'  <div class="ats-section-body">{content}</div>'
+            f"</details>"
+        )
+    return f'<div class="ats-card"><h4>Parsed CV Sections (Contact Details Masked)</h4>{"".join(cards)}</div>'
+
+
+def _render_what_model_read(result: dict[str, Any]) -> str:
+    wmr = result["what_model_read"]
+    res_w = wmr["resume"]
+    jd_w = wmr["jd"]
+    lim = html.escape(wmr["limitation"])
+
+    def _window_block(title: str, w: dict[str, Any]) -> str:
+        read_txt = html.escape(w["read_preview"][:1800])
+        ign_txt = html.escape(w["ignored_preview"][:800])
+        ign_html = (
+            f'<span class="ats-ignored">{ign_txt}{"..." if len(w["ignored_preview"]) > 800 else ""}</span>'
+            if ign_txt
+            else ""
+        )
+        return (
+            f'<div class="ats-window-box">'
+            f'  <div class="ats-window-head"><strong>{html.escape(title)}</strong>: '
+            f'  read <strong>{w["pct_read"]:.1f}%</strong> ({w["visible_wordpieces"]} / {w["total_wordpieces"]} word-pieces)</div>'
+            f'  <div class="ats-token-preview"><mark class="ats-read">{read_txt}</mark> {ign_html}</div>'
+            f"</div>"
+        )
+
+    return (
+        f'<div class="ats-card">'
+        f'  <h4>What the Model Read</h4>'
+        f'  <p class="ats-muted">{lim}</p>'
+        f'  {_window_block("Resume", res_w)}'
+        f'  {_window_block("Job Description", jd_w)}'
+        f"</div>"
+    )
+
 
 def predict_ats(resume: str, job_description: str):
-    if not _models_ready:
-        if _load_error is not None:
-            raise gr.Error(f"Model initialization failed: {_load_error}")
+    """Backward-compatible text-only prediction entrypoint used by QA tests."""
+    try:
+        res = analyze(
+            resume,
+            job_description,
+            sbert_model=sbert_model,
+            lgb_model=lgb_model,
+            model_meta=model_meta,
+            models_ready=_models_ready,
+            load_error=_load_error,
+        )
+    except (ValueError, RuntimeError) as exc:
+        raise gr.Error(str(exc)) from exc
+
+    probs = res["probabilities"]
+    warnings_md = ""
+    if res["warnings"]:
+        warnings_md = "\n\n**Notices:**\n" + "\n".join(f"- {w}" for w in res["warnings"])
+    report = (
+        f"### Assessment: **{res['verdict']}**\n\n"
+        f"- **Composite Fit Index:** `{res['composite_fit_index']:.1f} / 100`\n"
+        f"- **Model Confidence:** `{res['confidence'] * 100.0:.1f}%`\n\n"
+        f"#### Calibrated Class Probabilities (T={res['temperature']:.2f})\n"
+        f"- **Good Fit:** `{probs['Good Fit'] * 100.0:.1f}%`\n"
+        f"- **Potential Fit:** `{probs['Potential Fit'] * 100.0:.1f}%`\n"
+        f"- **No Fit:** `{probs['No Fit'] * 100.0:.1f}%`"
+        f"{warnings_md}\n\n"
+        f"*Probabilities are calibrated for NEW job descriptions (S2).*"
+    )
+    return round(res["composite_fit_index"], 1), res["verdict"], report
+
+
+def run_ui_analysis(
+    cv_file: Any,
+    cv_paste: str,
+    jd_file: Any,
+    jd_paste: str,
+):
+    status = get_model_status()
+    if not status["ready"]:
+        if status["error"] is not None:
+            raise gr.Error(f"Model initialization failed: {status['error']}")
         raise gr.Error("Model is still loading in the background. Please wait ~15-30 seconds and retry.")
 
-    r_text = (resume or "").strip()
-    j_text = (job_description or "").strip()
+    try:
+        if cv_file is not None:
+            fpath = cv_file.name if hasattr(cv_file, "name") else str(cv_file)
+            resume_text, cv_meta = validate_and_extract_text(fpath)
+        else:
+            resume_text = cv_paste
+            cv_meta = None
 
-    # Input validation
-    if not r_text:
-        raise gr.Error("Validation Error: Please provide resume text.")
-    if not j_text:
-        raise gr.Error("Validation Error: Please provide job description text.")
+        if jd_file is not None:
+            jpath = jd_file.name if hasattr(jd_file, "name") else str(jd_file)
+            jd_text, _ = validate_and_extract_text(jpath)
+        else:
+            jd_text = jd_paste
 
-    r_words = r_text.split()
-    j_words = j_text.split()
+        result = analyze(resume_text, jd_text)
+        if cv_meta is not None:
+            result["warnings"].insert(
+                0,
+                "Uploaded CV layouts differ from the benchmark's plain text; "
+                "the model was NOT validated on uploaded CVs, and two-column PDFs may extract badly.",
+            )
+            result["export_json"]["warnings"] = result["warnings"]
+    except (ParseError, ValueError, RuntimeError) as exc:
+        raise gr.Error(str(exc)) from exc
 
-    if len(r_words) < 20:
-        raise gr.Error("Validation Error: Resume text is too short (< 20 words). Please provide adequate career/skills text.")
-    if len(j_words) < 20:
-        raise gr.Error("Validation Error: Job description is too short (< 20 words). Please provide adequate job requirements.")
+    prob_html = _render_probability_bars(result)
+    meta_html = _render_metadata_and_skills(result)
+    sec_html = _render_sections(result)
+    read_html = _render_what_model_read(result)
 
-    # Warnings for length truncation & duplicate inputs
-    warnings = []
-    if len(r_words) + len(j_words) > 400:
-        warnings.append("The model reads only the beginning of each document (about the first 256 word-pieces).")
+    tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8")
+    json.dump(result["export_json"], tmp, indent=2)
+    tmp.close()
 
-    if r_text.lower() == j_text.lower():
-        warnings.append("Resume and Job Description text appear identical. Please verify input fields.")
-
-    # Extract 1,537-d T2 Dense features
-    features = extract_serving_features(r_text, j_text, sbert_model)
-
-    # Raw model probabilities [P(No Fit), P(Potential Fit), P(Good Fit)]
-    raw_probs = lgb_model.predict_proba(features)[0]
-
-    # Temperature scaling calibration (T=1.89 median S2 outer-fold temperature from meta JSON)
-    temp = float(model_meta.get("calibration", {}).get("serving_default_temperature", 1.89))
-    eps = 1e-7
-    clipped_probs = np.clip(raw_probs, eps, 1.0 - eps)
-    logits = np.log(clipped_probs)
-    calibrated_probs = softmax(logits / temp)
-
-    p_no_fit = float(calibrated_probs[0])
-    p_potential = float(calibrated_probs[1])
-    p_good = float(calibrated_probs[2])
-
-    # Class selection
-    classes = ["No Fit", "Potential Fit", "Good Fit"]
-    pred_idx = int(np.argmax(calibrated_probs))
-    pred_class = classes[pred_idx]
-    confidence = float(calibrated_probs[pred_idx])
-
-    # Composite Fit Index (0–100 scale)
-    # Weights: Good Fit = 1.0, Potential Fit = 0.5, No Fit = 0.0
-    composite_fit_index = round(100.0 * (p_good * 1.0 + p_potential * 0.5), 1)
-
-    # Candidate Coverage Checklist (Strictly non-scoring audit)
-    fmt_audit = evaluate_formatting(r_text)
-    res_kw = extract_keywords(r_text)
-    jd_kw = extract_keywords(j_text)
-    matched_kw = res_kw.intersection(jd_kw)
-    missing_kw = sorted(list(jd_kw - res_kw))
-    res_exp = extract_years_experience(r_text)
-    jd_req_exp = extract_years_experience(j_text)
-    res_edu = extract_degree_level(r_text)
-    jd_edu = extract_degree_level(j_text)
-
-    deg_names = {0: "Not specified", 1: "Associate/Diploma", 2: "Bachelor's", 3: "Master's/MBA", 4: "PhD/Doctorate"}
-    res_edu_str = deg_names.get(res_edu, "Not specified")
-    jd_edu_str = deg_names.get(jd_edu, "Not specified")
-
-    kw_pct = (len(matched_kw) / max(1, len(jd_kw))) * 100.0
-    exp_status = "Meets requirement" if res_exp >= jd_req_exp else f"Below requirement ({res_exp:.0f} vs {jd_req_exp:.0f} yrs)"
-    missing_str = ", ".join(f"`{k}`" for k in missing_kw[:6]) if missing_kw else "None (Comprehensive coverage)"
-
-    warn_block = f"\n\n> ⚠️ **Alerts**: {' | '.join(warnings)}" if warnings else ""
-
-    markdown_report = (
-        f"### Assessment: **{pred_class}**\n\n"
-        f"- **Composite Fit Index:** `{composite_fit_index} / 100`\n"
-        f"- **Model Confidence:** `{confidence * 100:.1f}%`\n\n"
-        f"#### Calibrated Class Probabilities\n"
-        f"| Category | Calibrated Probability | Raw Model Probability |\n"
-        f"| :--- | :---: | :---: |\n"
-        f"| **Good Fit** | **{p_good * 100:.1f}%** | {raw_probs[2] * 100:.1f}% |\n"
-        f"| **Potential Fit** | **{p_potential * 100:.1f}%** | {raw_probs[1] * 100:.1f}% |\n"
-        f"| **No Fit** | **{p_no_fit * 100:.1f}%** | {raw_probs[0] * 100:.1f}% |\n"
-        f"{warn_block}\n\n"
-        f"#### Candidate Coverage Checklist (Non-Scoring Hygiene & Match Audit)\n"
-        f"- **Formatting Hygiene:** Email: {'✅ Detected' if fmt_audit['has_email'] else '❌ Missing'} | Phone: {'✅ Detected' if fmt_audit['has_phone'] else '❌ Missing'} | Word Count: `{fmt_audit['word_count']} words`\n"
-        f"- **Years of Experience:** Resume: `{res_exp:.0f} yrs` | JD Required: `{jd_req_exp:.0f} yrs` ({exp_status})\n"
-        f"- **Education Level:** Resume: `{res_edu_str}` | JD Requested: `{jd_edu_str}`\n"
-        f"- **Keyword Coverage:** `{len(matched_kw)} / {len(jd_kw)} terms matched` ({kw_pct:.1f}%)\n"
-        f"- **Top Missing Key Terms:** {missing_str}\n\n"
-        f"---\n"
-        f"*Methodological Note: Evaluated using LightGBM with 1,537-d MiniLM-L6 interaction features and temperature scaling ($T = {temp:.2f}$). "
-        f"On unseen job descriptions (cold evaluation), the expected empirical accuracy ceiling is ~52–56%; scores should inform, not replace, recruiter judgment.*"
-    )
-
-    return composite_fit_index, pred_class, markdown_report
+    return prob_html, meta_html, sec_html, read_html, tmp.name
 
 
-# ==========================================
-# Gradio interface
-# ==========================================
+def load_synthetic_sample(sample_name: str):
+    sample = SYNTHETIC_SAMPLES.get(sample_name)
+    if not sample:
+        return "", ""
+    return sample["resume"], sample["jd"]
 
-interface = gr.Interface(
-    fn=predict_ats,
-    inputs=[
-        gr.Textbox(
-            lines=12,
-            label="Resume Text",
-            placeholder="Paste candidate resume text here (minimum 20 words)..."
-        ),
-        gr.Textbox(
-            lines=12,
-            label="Job Description Text",
-            placeholder="Paste job description requirements here (minimum 20 words)..."
-        )
-    ],
-    outputs=[
-        gr.Number(label="Composite Fit Index (0-100)"),
-        gr.Textbox(label="Predicted Candidate Fit Category"),
-        gr.Markdown(label="Evaluation & Calibrated Probabilities")
-    ],
-    title="ATS Candidate Match & Fit Evaluator",
-    description=(
-        "Production ATS evaluator predicting candidate fit category and calibrated match probability. "
-        "Powered by LightGBM on all-MiniLM-L6-v2 semantic interaction vectors (T2 Dense, 1,537-d) with temperature scaling calibration."
-    )
-)
+
+CUSTOM_CSS = """
+:root {
+  --ats-border: rgba(148, 163, 184, 0.35);
+  --ats-card-bg: rgba(148, 163, 184, 0.08);
+  --ats-muted: #64748b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ats-muted: #94a3b8;
+  }
+}
+.ats-shell { max-width: 1120px; margin: 0 auto; }
+.ats-card {
+  border: 1px solid var(--ats-border);
+  background: var(--ats-card-bg);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.ats-muted { color: var(--ats-muted); font-size: 0.9rem; }
+.ats-verdict-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 6px; }
+.ats-verdict-badge {
+  color: #fff; font-weight: 700; padding: 4px 12px; border-radius: 999px; font-size: 0.95rem;
+}
+.ats-bar-row { margin: 8px 0; }
+.ats-bar-head { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 3px; }
+.ats-bar-track { height: 10px; border-radius: 999px; background: rgba(148, 163, 184, 0.25); overflow: hidden; }
+.ats-bar-fill { height: 100%; border-radius: 999px; }
+.ats-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.ats-chips-group { margin-top: 8px; }
+.ats-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.82rem; margin: 3px 4px 0 0; }
+.ats-chip-ok { background: rgba(21, 128, 61, 0.18); border: 1px solid rgba(21, 128, 61, 0.45); }
+.ats-chip-miss { background: rgba(185, 28, 28, 0.14); border: 1px solid rgba(185, 28, 28, 0.4); }
+.ats-details { border-top: 1px solid var(--ats-border); padding: 6px 0; }
+.ats-details summary { cursor: pointer; font-weight: 600; }
+.ats-section-body { margin-top: 6px; font-size: 0.9rem; white-space: pre-wrap; }
+.ats-window-box { margin-top: 8px; }
+.ats-token-preview { font-size: 0.85rem; line-height: 1.45; margin-top: 4px; max-height: 180px; overflow-y: auto; }
+.ats-read { background: rgba(34, 197, 94, 0.22); color: inherit; padding: 1px 2px; border-radius: 3px; }
+.ats-ignored { opacity: 0.55; }
+.ats-warn-box { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); font-size: 0.88rem; }
+"""
+
+
+def build_interface() -> gr.Blocks:
+    with gr.Blocks(title="ATS Score Prediction — Research Prototype") as demo:
+        with gr.Column(elem_classes=["ats-shell"]):
+            gr.Markdown(
+                "# ATS Score Prediction (Research Prototype)\n"
+                "Calibrated 3-class LightGBM (`T2 Dense`, `all-MiniLM-L6-v2`) with CV upload, section parsing, and token-window inspection."
+            )
+            gr.Markdown(
+                "> **Upload Notice:** Uploaded-CV layouts differ from the benchmark's plain text; "
+                "the model was **not validated on uploaded CVs**, and two-column PDFs may extract badly."
+            )
+
+            with gr.Row():
+                sample_btns = []
+                for label in SYNTHETIC_SAMPLES:
+                    btn = gr.Button(f"Load: {label}", size="sm", variant="secondary")
+                    sample_btns.append((btn, label))
+
+            with gr.Row():
+                with gr.Column(scale=1):
+                    gr.Markdown("### 1. Candidate CV")
+                    with gr.Tabs():
+                        with gr.Tab("Upload CV"):
+                            cv_file = gr.File(
+                                label="Upload CV (PDF, DOCX, TXT — max 5 MB, max 10 pages)",
+                                file_types=[".pdf", ".docx", ".txt"],
+                                type="filepath",
+                            )
+                        with gr.Tab("Paste text"):
+                            cv_paste = gr.Textbox(
+                                label="Paste Resume Text",
+                                lines=12,
+                                placeholder="Paste plain resume text here...",
+                            )
+
+                with gr.Column(scale=1):
+                    gr.Markdown("### 2. Job Description")
+                    jd_paste = gr.Textbox(
+                        label="Paste Job Description",
+                        lines=10,
+                        placeholder="Paste target job description here...",
+                    )
+                    jd_file = gr.File(
+                        label="Optional: Upload JD (PDF, DOCX, TXT)",
+                        file_types=[".pdf", ".docx", ".txt"],
+                        type="filepath",
+                    )
+
+            run_btn = gr.Button("3. Analyze Fit", variant="primary", size="lg")
+
+            gr.Markdown("### Results")
+            prob_out = gr.HTML(label="Calibrated Verdict & Probabilities")
+            meta_out = gr.HTML(label="Profile & JD Skill Coverage")
+            read_out = gr.HTML(label="What the Model Read")
+            sec_out = gr.HTML(label="Parsed CV Sections")
+            json_out = gr.File(label="Download result (JSON, without CV text)")
+
+            with gr.Accordion("Benchmark Results (C5: 8,000 Pairs, Honest Cold-Entity Splits)", open=False):
+                gr.Markdown(
+                    "| Scenario | 3-Class Acc | Good vs No Fit AUC | Fit vs No Fit AUC |\n"
+                    "|---|---|---|---|\n"
+                    "| **S1 (Cold Resume)** | 66.50% | 0.8965 | 0.7869 |\n"
+                    "| **S2 (Cold JD)** | 55.59% | 0.7774 | 0.7585 |\n"
+                    "| **S3 (Double Cold, 20-seed J1)** | 51.15% | — | — |\n"
+                )
+
+            gr.Markdown(
+                "---\n"
+                "*Research prototype only. Benchmark labels have undocumented provenance. "
+                "Not for hiring decisions. No CV or job description data is stored or logged.*"
+            )
+
+            for btn, s_label in sample_btns:
+                btn.click(
+                    fn=lambda lbl=s_label: load_synthetic_sample(lbl),
+                    outputs=[cv_paste, jd_paste],
+                )
+
+            run_btn.click(
+                fn=run_ui_analysis,
+                inputs=[cv_file, cv_paste, jd_file, jd_paste],
+                outputs=[prob_out, meta_out, sec_out, read_out, json_out],
+                api_name="analyze_fit",
+            )
+
+    return demo
+
+
+interface = build_interface()
 
 if __name__ == "__main__":
+    ensure_models_loaded(background=True)
     port = int(os.environ.get("PORT", 7860))
-    interface.launch(
+    interface.queue(default_concurrency_limit=2, max_size=20).launch(
         server_name="0.0.0.0",
-        server_port=port
+        server_port=port,
+        css=CUSTOM_CSS,
     )
