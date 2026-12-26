@@ -23,6 +23,7 @@ import os
 import sys
 import json
 import time
+import hashlib
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -355,7 +356,16 @@ def main():
     print("\n--- Step 2d: Evaluating Within-JD Ranking ---", flush=True)
 
     # Load pre-trained S2 resume-only OOF predictions (from resume embeddings only, grouped by JD)
-    s2_res_model_cache = PROJECT_ROOT / "cache" / "s2_resume_only_oof_probs_jd_grouped.npy"
+    cache_payload = json.dumps({
+        "groups": "jd_id",
+        "lgb_params": lgb_params,
+        "n_rows": len(df),
+        "data_sha256": hashlib.sha256(
+            ("|".join(df["resume_id"].astype(str)) + "|" + "|".join(df["jd_id"].astype(str)) + "|" + y.tobytes().hex()).encode("utf-8")
+        ).hexdigest(),
+    }, sort_keys=True)
+    cache_hash = hashlib.sha256(cache_payload.encode("utf-8")).hexdigest()[:12]
+    s2_res_model_cache = PROJECT_ROOT / "cache" / f"s2_resume_only_oof_probs_{cache_hash}.npy"
     if s2_res_model_cache.exists():
         s2_res_model_probs = np.load(s2_res_model_cache)
     else:
@@ -597,6 +607,10 @@ def main():
         "S1_cold_resume": {
             "raw_ece": round(ece_s1_raw, 4),
             "calibrated_ece": round(ece_s1_cal, 4),
+            "raw_ece_fold_mean": round(float(np.mean([f["raw_ece_val"] for f in s1_outer_folds_detail])), 4),
+            "raw_ece_fold_std": round(float(np.std([f["raw_ece_val"] for f in s1_outer_folds_detail], ddof=1)), 4),
+            "cal_ece_fold_mean": round(float(np.mean([f["cal_ece_val"] for f in s1_outer_folds_detail])), 4),
+            "cal_ece_fold_std": round(float(np.std([f["cal_ece_val"] for f in s1_outer_folds_detail], ddof=1)), 4),
             "outer_temperatures": [round(float(t), 4) for t in s1_temperatures],
             "per_outer_fold": s1_outer_folds_detail,
             "median_temperature": round(s1_med_temp, 4),
@@ -607,6 +621,10 @@ def main():
         "S2_cold_jd": {
             "raw_ece": round(ece_s2_raw, 4),
             "calibrated_ece": round(ece_s2_cal, 4),
+            "raw_ece_fold_mean": round(float(np.mean([f["raw_ece_val"] for f in s2_outer_folds_detail])), 4),
+            "raw_ece_fold_std": round(float(np.std([f["raw_ece_val"] for f in s2_outer_folds_detail], ddof=1)), 4),
+            "cal_ece_fold_mean": round(float(np.mean([f["cal_ece_val"] for f in s2_outer_folds_detail])), 4),
+            "cal_ece_fold_std": round(float(np.std([f["cal_ece_val"] for f in s2_outer_folds_detail], ddof=1)), 4),
             "outer_temperatures": [round(float(t), 4) for t in s2_temperatures],
             "per_outer_fold": s2_outer_folds_detail,
             "median_temperature": round(s2_med_temp, 4),

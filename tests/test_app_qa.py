@@ -52,7 +52,7 @@ def test_input_warnings():
     long_resume = "word " * 300
     long_jd = "requirement " * 300
     fit_idx, pred_class, report = app.predict_ats(long_resume, long_jd)
-    assert "exceeds ~500 tokens" in report
+    assert "first 256 word-pieces" in report
     assert "Good Fit" in pred_class
 
     # Identical text test

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-09T12:31:47Z",
+  "timestamp": "2026-12-26T06:59:54Z",
   "tier_comparisons_vs_t2": {
     "T1_Lexical_vs_T2_Dense": {
       "S1_cold_resume": {
@@ -333,6 +333,10 @@
     "S1_cold_resume": {
       "raw_ece": 0.0496,
       "calibrated_ece": 0.0188,
+      "raw_ece_fold_mean": 0.0529,
+      "raw_ece_fold_std": 0.0081,
+      "cal_ece_fold_mean": 0.0271,
+      "cal_ece_fold_std": 0.0069,
       "outer_temperatures": [
         1.174,
         1.1886,
@@ -340,8 +344,50 @@
         1.2076,
         1.1861
       ],
-      "median_temperature": 1.19,
-      "mean_temperature": 1.19,
+      "per_outer_fold": [
+        {
+          "outer_fold": 0,
+          "n_train": 6400,
+          "n_val": 1600,
+          "temperature_fitted_on_train": 1.174,
+          "raw_ece_val": 0.0502,
+          "cal_ece_val": 0.0196
+        },
+        {
+          "outer_fold": 1,
+          "n_train": 6400,
+          "n_val": 1600,
+          "temperature_fitted_on_train": 1.1886,
+          "raw_ece_val": 0.0657,
+          "cal_ece_val": 0.0307
+        },
+        {
+          "outer_fold": 2,
+          "n_train": 6400,
+          "n_val": 1600,
+          "temperature_fitted_on_train": 1.1982,
+          "raw_ece_val": 0.0516,
+          "cal_ece_val": 0.0247
+        },
+        {
+          "outer_fold": 3,
+          "n_train": 6400,
+          "n_val": 1600,
+          "temperature_fitted_on_train": 1.2076,
+          "raw_ece_val": 0.0535,
+          "cal_ece_val": 0.0235
+        },
+        {
+          "outer_fold": 4,
+          "n_train": 6400,
+          "n_val": 1600,
+          "temperature_fitted_on_train": 1.1861,
+          "raw_ece_val": 0.0433,
+          "cal_ece_val": 0.0372
+        }
+      ],
+      "median_temperature": 1.1886,
+      "mean_temperature": 1.1909,
       "delta_ece": -0.0309,
       "reliability_table_raw": [
         {
@@ -449,6 +495,10 @@
     "S2_cold_jd": {
       "raw_ece": 0.1333,
       "calibrated_ece": 0.0357,
+      "raw_ece_fold_mean": 0.1337,
+      "raw_ece_fold_std": 0.024,
+      "cal_ece_fold_mean": 0.0486,
+      "cal_ece_fold_std": 0.0195,
       "outer_temperatures": [
         1.8818,
         1.8405,
@@ -456,8 +506,50 @@
         2.0159,
         1.8901
       ],
-      "median_temperature": 1.89,
-      "mean_temperature": 1.91,
+      "per_outer_fold": [
+        {
+          "outer_fold": 0,
+          "n_train": 6400,
+          "n_val": 1600,
+          "temperature_fitted_on_train": 1.8818,
+          "raw_ece_val": 0.1444,
+          "cal_ece_val": 0.027
+        },
+        {
+          "outer_fold": 1,
+          "n_train": 6400,
+          "n_val": 1600,
+          "temperature_fitted_on_train": 1.8405,
+          "raw_ece_val": 0.1507,
+          "cal_ece_val": 0.0788
+        },
+        {
+          "outer_fold": 2,
+          "n_train": 6400,
+          "n_val": 1600,
+          "temperature_fitted_on_train": 1.9327,
+          "raw_ece_val": 0.1444,
+          "cal_ece_val": 0.0376
+        },
+        {
+          "outer_fold": 3,
+          "n_train": 6400,
+          "n_val": 1600,
+          "temperature_fitted_on_train": 2.0159,
+          "raw_ece_val": 0.0915,
+          "cal_ece_val": 0.0465
+        },
+        {
+          "outer_fold": 4,
+          "n_train": 6400,
+          "n_val": 1600,
+          "temperature_fitted_on_train": 1.8901,
+          "raw_ece_val": 0.1374,
+          "cal_ece_val": 0.0529
+        }
+      ],
+      "median_temperature": 1.8901,
+      "mean_temperature": 1.9122,
       "serving_default_temperature": 1.89,
       "delta_ece": -0.0976,
       "reliability_table_raw": [

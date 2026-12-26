@@ -15,7 +15,7 @@ We reveal four structural pathologies:
 1. **Data Leakage and Split Corruption**: Random cross-validation leaks identical resumes and job descriptions across splits, inflating apparent accuracy by a measured **7.00 percentage points** over cold-resume evaluation (73.16% vs 66.16%) and by **16.96 percentage points** over cold-JD evaluation (73.16% vs 56.20%) on identical features and models.
 2. **Artificial Target Artifacts**: The original project's $R^2$ of 0.43 came from a random pair-level split; our Phase 1 grouped split yielded $R^2 = 0.2717$ (`reports/baseline_audit_report.json`).
 3. **The Generalization Cliff**: Under rigorous cold-entity protocols, performance drops monotonically from **66.03%** (S1: Cold Resume) to **55.45%** (S2: Cold JD) and **51.15%–51.66%** (S3: Double-Cold) against a ~49–52% majority baseline.
-4. **Bi-Encoder Dominance under Length Constraints**: In real-world recruitment pairs where 99.58% exceed standard sequence boundaries (mean length 1,677 tokens), bi-encoders with chunk-level representations outperform 512-token cross-encoders under this setup ($\Delta \text{AUC} = +0.1716$, paired CI strictly excludes zero; restricted to MiniLM-L6 at 512 tokens, based on 3 split seeds).
+4. **Architecture & Training Setup Comparison under Truncation**: Both the bi-encoder (`all-MiniLM-L6-v2` at 256 word-pieces per document, ~512 total across resume + JD) and the cross-encoder (`MiniLM-L6` at 512 word-pieces per pair) read only the beginning of each document—nothing is chunk-pooled. Under this matched ~500-token budget, frozen bi-encoder embeddings + LightGBM outperform fine-tuned MiniLM-L6 cross-encoders ($\Delta \text{AUC} = +0.1716$, paired CI strictly excludes zero; based on 3 split seeds), reflecting architecture and training setup differences rather than length handling.
 
 We provide an open-source reproduction suite, an interpretable decoupled rubric baseline, and temperature-calibrated serving guidelines.
 
@@ -54,8 +54,8 @@ We provide an open-source reproduction suite, an interpretable decoupled rubric 
 - **Like-for-Like Leakage Quantification**: Direct comparison of identical T2 Dense + LightGBM models showing random splitting inflates accuracy by **+7.00 pp** [5.48, 8.58 pp] vs S1 and **+16.96 pp** [14.58, 19.44 pp] vs S2, with Macro-F1 inflated by **+25.05 pp** [21.72, 28.41 pp] over S2 (`reports/LEAKAGE_COMPARISON.md`).
 - **Generalization Hierarchy**: Fig 1 presentation demonstrating the drop from S1 (66.03%) to S2 (55.45%) and S3 (51.15%–51.66%).
 - **Feature Tier Ablation**: Fig 2 presentation comparing T1 (Lexical), T2 (Dense), T3 (Late Interaction), T4 (Lex+Dense), and T5 (Full), confirming T2 Dense is the most parsimonious foundation.
-- **Cross-Encoder vs Bi-Encoder Study**: Token truncation analysis (Fig 4) explaining why MiniLM-L6 at 512 tokens fails against bi-encoder late interaction (based on 3 split seeds).
-- **Within-JD Ranking & Calibration**: NDCG@5 performance (0.7534 on S2) and temperature scaling reducing ECE from 0.1333 to 0.0357 (Fig 3).
+- **Cross-Encoder vs Bi-Encoder Study**: Both models see roughly the first 500 tokens (~256 word-pieces per document for the bi-encoder; 512 for the pair cross-encoder), so the comparison reflects architecture/training setup (frozen embeddings + LightGBM vs fine-tuned MiniLM-L6 cross-encoder), not length handling (Fig 4; based on 3 split seeds).
+- **Within-JD Ranking & Calibration**: NDCG@5 performance (0.7534 on S2) and temperature scaling reducing outer-fold ECE mean $\pm$ SD on S2 from $0.1337 \pm 0.0240$ to $0.0486 \pm 0.0195$ (pooled 8,000-pair ECE: 0.1333 to 0.0357; Fig 3).
 
 ### Section 5: Transparent Rule-Based Alternative (Rubric Scorer)
 - Why black-box neural scores fail recruiter explainability standards.
@@ -94,4 +94,4 @@ We provide an open-source reproduction suite, an interpretable decoupled rubric 
 | **Figure 1** | `reports/figures/fig1_generalization_hierarchy.png` | Accuracy across S1, S2, S3 with 95% cluster-bootstrap error bars vs majority baseline. |
 | **Figure 2** | `reports/figures/fig2_feature_ablation.png` | Grouped bar chart comparing T1 through T5 on S1 and S2 scenarios. |
 | **Figure 3** | `reports/figures/fig3_calibration_reliability.png` | 10-bin reliability diagram before and after temperature scaling on S2. |
-| **Figure 4** | `reports/figures/fig4_token_truncation_distribution.png` | Token length histogram showing 99.58% truncation beyond 512 tokens. |
+| **Figure 4** | `reports/figures/fig4_token_truncation_distribution.png` | Token length histogram showing 99.58% of pairs exceed 512 tokens (both models truncate to ~500 tokens). |

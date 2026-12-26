@@ -455,7 +455,7 @@ Evaluated across T1 to T5 with 20 seeds under S3 (and 5-fold GroupKFold under S1
 | Feature Tier | Description | S1: Cold-Resume Acc | S2: Cold-JD Acc | S3: Double-Cold Acc |
 |---|---|---|---|---|
 | **T1: Lexical** | TF-IDF (1-2 ngrams, word+char) | {t1_s1} | {t1_s2} | {t1_s3} |
-| **T2: Dense** | Frozen all-MiniLM-L6-v2 pooled embeddings | {t2_s1} | {t2_s2} | {t2_s3} |
+| **T2: Dense** | Frozen all-MiniLM-L6-v2 embeddings (first 256 WP/doc) | {t2_s1} | {t2_s2} | {t2_s3} |
 | **T3: Late Interaction**| Exact match + max-cosine sentence matrices | {t3_s1} | {t3_s2} | {t3_s3} |
 | **T4: Lexical + Dense**| Hybrid TF-IDF + MiniLM embeddings | {t4_s1} | {t4_s2} | {t4_s3} |
 | **T5: Full Interaction**| All features combined (T1 + T2 + T3) | {t5_s1} | {t5_s2} | {t5_s3} |

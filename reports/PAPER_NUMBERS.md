@@ -33,20 +33,28 @@ This file compiles every quantitative claim and metric reported across `docs/PAP
   - Delta NDCG@5 = +0.1190 [0.0752, 0.1652] (Excludes 0)
 
 ## 4. Probability Calibration (Nested Temperature Scaling)
-- Sourced from: `results/missing_statistics.json`
-- **S1 (Cold Resume)**: Raw ECE = 0.0496 -> Calibrated ECE = 0.0188 (Delta = -0.0309). Outer temperatures: [1.174, 1.1886, 1.1982, 1.2076, 1.1861], Median T = 1.19, Mean T = 1.19
-- **S2 (Cold JD)**: Raw ECE = 0.1333 -> Calibrated ECE = 0.0357 (Delta = -0.0976). Outer temperatures: [1.8818, 1.8405, 1.9327, 2.0159, 1.8901], Median T = 1.89, Mean T = 1.91
-- **Serving Default Temperature**: T = 1.89 (Median S2 outer-fold temperature)
+- Sourced from: `results/missing_statistics.json` and `models/c5_lightgbm_final_meta.json`
+- **Primary (Outer-Fold Mean ± SD of Held-Out ECE)**:
+  - **S1 (Cold Resume)**: Raw ECE = 0.0529 ± 0.0081 -> Calibrated ECE = 0.0271 ± 0.0069. Outer temperatures: [1.174, 1.1886, 1.1982, 1.2076, 1.1861], Median T = 1.1886 (1.19), Mean T = 1.1909
+  - **S2 (Cold JD)**: Raw ECE = 0.1337 ± 0.0240 -> Calibrated ECE = 0.0486 ± 0.0195. Outer temperatures: [1.8818, 1.8405, 1.9327, 2.0159, 1.8901], Median T = 1.8901 (1.89), Mean T = 1.9122
+- **Secondary (Pooled 8,000-Pair OOF ECE)**:
+  - **S1 (Cold Resume)**: Raw ECE = 0.0496 -> Calibrated ECE = 0.0188 (Delta = -0.0309)
+  - **S2 (Cold JD)**: Raw ECE = 0.1333 -> Calibrated ECE = 0.0357 (Delta = -0.0976)
+- **Serving Default Temperature**: T = 1.89 (Median S2 outer-fold temperature, read from `models/c5_lightgbm_final_meta.json`)
 
 ## 5. Rubric Scorer Validation
 - Sourced from: `reports/rubric_validation_results.json`
-- Benchmark dataset: C5 (`cnamuangtoun/resume-job-description-fit`, test split: 2000 pairs, 71 eligible JDs)
+- Benchmark sample: C5 (`cnamuangtoun/resume-job-description-fit`, 2,000 pairs sampled with `random_state=42` from the full 8,000-pair dataset — 522 unique resumes, 332 unique JDs, 71 eligible JDs; label counts: No Fit 1,035, Good Fit 504, Potential Fit 461; note: official C5 test split has 1,759 rows)
 - Spearman Rank Correlation: -0.0173 (p = 0.4405)
 - Binary Good vs No-Fit AUC: 0.4807
 - Within-JD Ranking AUC: 0.5045
 - Behavioral checks passing: Determinism=True, Tailoring=True, Keyword Stuffing Cap=True, JD Swap Sensitivity=True
 
 ## 6. Truncation and Latency Characteristics
-- Text truncation threshold: SentenceTransformer MiniLM encodes up to the first 256 WordPiece tokens (~180-200 words).
+- Text truncation threshold: `SentenceTransformer.encode(text)` encodes up to the first 256 WordPiece tokens per document (no chunk-pooling); both bi-encoder (~256 + 256) and cross-encoder (512 pair) see roughly the first 500 tokens.
+- C5 Token Visibility Fractions (`all-MiniLM-L6-v2` WordPiece, n = 8,000 pairs):
+  - Resumes (mean 1,154.9 WP, median 1,016.0): mean fraction visible at 256 WP = 0.2717 (99.95% truncated)
+  - JDs (mean 519.0 WP, median 440.0): mean fraction visible at 256 WP = 0.6151 (72.79% truncated)
+  - Cross-encoder pairs (mean 1,673.9 WP, median 1,560.0): mean fraction visible at 512 WP = 0.3536 (99.55% truncated)
 - Verified Bit-Level Feature Parity: Max difference between serving extraction and cached training feature = 8.01e-08 across 50 tested pairs.
 - End-to-end Serving Latency (~1870 words): ~933 ms average (range: 390.86 ms - 1620.04 ms on laptop CPU).

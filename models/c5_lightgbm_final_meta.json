@@ -30,14 +30,14 @@
     "verbose": -1
   },
   "calibration": {
-    "method": "Temperature Scaling",
-    "optimal_temperature_s1": 1.190887197178116,
-    "optimal_temperature_s2": 1.9112864744826241,
-    "serving_default_temperature": 1.91,
-    "s1_ece_uncalibrated": 0.049640057999640705,
-    "s1_ece_calibrated": 0.01853006503731012,
-    "s2_ece_uncalibrated": 0.13330182798579332,
-    "s2_ece_calibrated": 0.03532789652794599
+    "method": "Nested Temperature Scaling (GroupKFold)",
+    "optimal_temperature_s1": 1.1886,
+    "optimal_temperature_s2": 1.8901,
+    "serving_default_temperature": 1.89,
+    "s1_ece_uncalibrated": 0.0496,
+    "s1_ece_calibrated": 0.0188,
+    "s2_ece_uncalibrated": 0.1333,
+    "s2_ece_calibrated": 0.0357
   },
   "model_file": "c5_lightgbm_final.joblib",
   "file_size_mb": 2.97,

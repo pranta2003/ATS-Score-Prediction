@@ -113,8 +113,8 @@ def predict_ats(resume: str, job_description: str):
 
     # Warnings for length truncation & duplicate inputs
     warnings = []
-    if len(r_words) + len(j_words) > 500:
-        warnings.append("Combined length exceeds ~500 tokens; text is embedded with sentence chunk-pooling per MiniLM-L6 architecture.")
+    if len(r_words) + len(j_words) > 400:
+        warnings.append("The model reads only the beginning of each document (about the first 256 word-pieces).")
 
     if r_text.lower() == j_text.lower():
         warnings.append("Resume and Job Description text appear identical. Please verify input fields.")
@@ -125,8 +125,8 @@ def predict_ats(resume: str, job_description: str):
     # Raw model probabilities [P(No Fit), P(Potential Fit), P(Good Fit)]
     raw_probs = lgb_model.predict_proba(features)[0]
 
-    # Temperature scaling calibration (T=1.91 pre-calibrated on C5 S2 Cold-JD OOF)
-    temp = float(model_meta.get("calibration", {}).get("serving_default_temperature", 1.91))
+    # Temperature scaling calibration (T=1.89 median S2 outer-fold temperature from meta JSON)
+    temp = float(model_meta.get("calibration", {}).get("serving_default_temperature", 1.89))
     eps = 1e-7
     clipped_probs = np.clip(raw_probs, eps, 1.0 - eps)
     logits = np.log(clipped_probs)
