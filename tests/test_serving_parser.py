@@ -169,3 +169,93 @@ def test_xss_strings_escaped_in_html_renderers():
         assert "&lt;script&gt;" in html_out
         assert "&lt;img " in html_out
 
+
+def test_phone_masking_preserves_year_ranges_and_masks_real_phones():
+    sample = (
+        "Experience (2022-2026), earlier role 2018-2022 and 2018 - 2022, "
+        "Jan 2019 - Mar 2021, 2020-present. "
+        "Phones: +880 1712-345678, +1 555 123 4567, (555) 123-4567, 555-123-4567, 01712345678."
+    )
+    masked = mask_contact_info(sample)
+    for yr in ("(2022-2026)", "2018-2022", "2018 - 2022", "Jan 2019 - Mar 2021", "2020-present"):
+        assert yr in masked
+    for ph in ("+880 1712-345678", "+1 555 123 4567", "(555) 123-4567", "555-123-4567", "01712345678"):
+        assert ph not in masked
+    assert masked.count("[PHONE REDACTED]") == 5
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("B.S. in Computer Science", "Bachelor's"),
+        ("BS Computer Engineering", "Bachelor's"),
+        ("B.Sc. in Mathematics", "Bachelor's"),
+        ("BSc Physics", "Bachelor's"),
+        ("B.Tech in IT", "Bachelor's"),
+        ("B.E. Mechanical", "Bachelor's"),
+        ("Bachelor of Science", "Bachelor's"),
+        ("M.S. in Data Science", "Master's"),
+        ("M.Sc. Statistics", "Master's"),
+        ("MBA Finance", "Master's"),
+        ("M.Tech AI", "Master's"),
+        ("Master of Engineering", "Master's"),
+        ("Ph.D in Machine Learning", "Doctorate / PhD"),
+        ("PhD Chemistry", "Doctorate / PhD"),
+        ("Diploma in Web Development", "Associate / Diploma"),
+        ("Associate Degree in Business", "Associate / Diploma"),
+    ],
+)
+def test_degree_detection_variants(text, expected):
+    meta = extract_display_metadata(text)
+    assert meta["highest_degree"] == expected
+
+
+def test_docx_zip_bomb_rejected(tmp_path):
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("word/document.xml", "<w:document><w:body><w:p>Hello</w:p></w:body></w:document>")
+        zf.writestr("word/bomb.txt", b"A" * (31 * 1024 * 1024))
+    bomb = tmp_path / "bomb.docx"
+    bomb.write_bytes(buf.getvalue())
+    assert bomb.stat().st_size < MAX_FILE_BYTES
+    with pytest.raises(ParseError, match="30 MB|compression ratio|zip bomb"):
+        validate_and_extract_text(bomb)
+
+
+def test_pdf_10000_pages_rejected_quickly(tmp_path):
+    import time
+
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    for _ in range(10_000):
+        writer.add_blank_page(width=72, height=72)
+    big_pdf = tmp_path / "ten_thousand_pages.pdf"
+    with open(big_pdf, "wb") as f:
+        writer.write(f)
+
+    t0 = time.perf_counter()
+    with pytest.raises(ParseError, match="page"):
+        validate_and_extract_text(big_pdf)
+    assert (time.perf_counter() - t0) < 15.0
+
+
+def test_extraction_timeout_returns_friendly_error(monkeypatch, tmp_path):
+    import time
+    import src.ats.serving.parse as parse_mod
+
+    p = tmp_path / "slow.pdf"
+    p.write_bytes(_make_pdf_bytes(["Summary\nSenior Engineer"]))
+
+    def _slow(_raw):
+        time.sleep(0.5)
+        return "slow", 1
+
+    monkeypatch.setattr(parse_mod, "_extract_pdf_text", _slow)
+    with pytest.raises(ParseError, match="timed out"):
+        validate_and_extract_text(p, timeout_seconds=0.05)
+
+
