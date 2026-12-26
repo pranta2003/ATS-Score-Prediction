@@ -42,10 +42,14 @@
 | `results/failed_c5_scen_lightgbm_c3e03ea7/`, `results/failed_leakage_v2/` | 0.78 MB | Untracked failed Kaggle staging copies; 0 references |
 | `results/c5_scen_lightgbm_c3e03ea7/` (incl. 2 duplicate `c5_leakage_oof_predictions.parquet` files) | 1.16 MB | Untracked duplicate of tracked `results/c5_leakage_oof_predictions.parquet` |
 | `results/c5_s1_cold_resume_lightgbm_*` (untracked run folders) | ~0.15 MB | Untracked local test runs; 0 references |
-| `cache/` (`cache/embeddings/*.npy`, 84.97 MB) | 84.97 MB | Git-ignored; regenerable from `src/ats/embeddings.py` |
-| `.kaggle_kernels/` | 1.72 MB | Git-ignored Kaggle staging bundles; regenerable via `scripts/kaggle_run.py` |
+| `cache/` (`cache/embeddings/*.npy`, 84.97 MB) | 84.97 MB | **KEEP until paper is submitted** (regenerable from `src/ats/embeddings.py`, keep locally until submission) |
+| `.kaggle_kernels/` | 1.72 MB | Git-ignored Kaggle staging bundles; **before deleting**, resolve `harness/ARTIFACT_MANIFEST.json` entry `.kaggle_kernels/probe_cpu_out/probe_results.json` (move to `reports/` with same SHA-256 `03fb8f6e...` or drop entry) |
 | `C:\Users\Hp\Downloads\ats-score-prediction-project.ipynb`, `ats-score-prediction-project (1).ipynb` | 0.16 MB | Older duplicate copies of tracked `ats-score-prediction-project.ipynb` |
-| `C:\Users\Hp\Downloads\train.csv`, `validation.csv` | 51.50 MB | **Keep or move to `ATS_DATA_DIR` (`<repo>/data/`)**; `control.py` uses `ATS_DATA_DIR` |
+
+### E. `KEEP-external` (Never Delete — Move to `ATS_DATA_DIR`, Then Archive)
+| Path | Size | Action / Evidence |
+|---|---:|---|
+| `C:\Users\Hp\Downloads\train.csv`, `validation.csv` | 51.50 MB | **NEVER DELETE.** Move into `ATS_DATA_DIR` (`<repo>/data/`), then archive a backup copy; `src/ats/adapters/control.py` reads from `ATS_DATA_DIR`. |
 
 ---
 
@@ -70,18 +74,22 @@ results/c5_scen_lightgbm_*/
 
 ---
 
-## 4. Exact Cleanup Commands (Execute Later, One Commit Per Category)
+## 4. Exact Cleanup Commands (Execute Later, One Commit Per Category; PowerShell + Git)
 
-```bash
+```powershell
+# Category 0 (External Data — NEVER DELETE): Move CSVs into ATS_DATA_DIR (<repo>\data\) and archive
+New-Item -ItemType Directory -Force data | Out-Null
+Move-Item "C:\Users\Hp\Downloads\train.csv", "C:\Users\Hp\Downloads\validation.csv" "data\"
+
 # Category 1: Copy Phase 1 scripts & reports into analysis/phase1/ (exclude .npy caches)
-mkdir -p analysis/phase1/scripts analysis/phase1/reports
-cp -r "/c/Users/Hp/Downloads/ats_v2/scripts/"*.py analysis/phase1/scripts/
-cp -r "/c/Users/Hp/Downloads/ats_v2/reports/"* analysis/phase1/reports/
+New-Item -ItemType Directory -Force analysis\phase1\scripts, analysis\phase1\reports | Out-Null
+Copy-Item "C:\Users\Hp\Downloads\ats_v2\scripts\*.py" "analysis\phase1\scripts\"
+Copy-Item -Recurse "C:\Users\Hp\Downloads\ats_v2\reports\*" "analysis\phase1\reports\"
 git add analysis/phase1
 git commit -m "docs(phase1): archive Phase 1 scripts and reports under analysis/phase1"
 
 # Category 2: Archive legacy Phase 1 root artifacts
-mkdir -p legacy
+New-Item -ItemType Directory -Force legacy | Out-Null
 git mv ats-score-prediction-project.ipynb legacy/ats-score-prediction-project.ipynb
 git mv ats_xgboost_model.pkl legacy/ats_xgboost_model.pkl
 git mv scripts/profile_inference_memory.py legacy/profile_inference_memory.py
@@ -91,9 +99,10 @@ git commit -m "chore(archive): move legacy Phase 1 notebook and XGBoost artifact
 git add .gitignore
 git commit -m "chore(gitignore): ignore scratch/, *venv*/, and failed/untracked run folders"
 
-# Category 4: Remove untracked local clutter (run manually after verifying backup)
-# rm -rf scratch/ scratch_compare_prs.py scratch_measure_latency.py scratch_test_5pairs.py
-# rm -rf .kilocodeignore .rooignore results/failed_* results/c5_scen_lightgbm_c3e03ea7 results/c5_s1_cold_resume_lightgbm_*
+# Category 4: Resolve .kaggle_kernels manifest entry BEFORE removing .kaggle_kernels/ (keep cache/ until paper submission)
+Copy-Item ".kaggle_kernels\probe_cpu_out\probe_results.json" "reports\probe_cpu_results.json"
+# Update harness/ARTIFACT_MANIFEST.json path to reports/probe_cpu_results.json (same SHA-256) before deleting .kaggle_kernels/
+Remove-Item -Recurse -Force -WhatIf scratch\, scratch_compare_prs.py, scratch_measure_latency.py, scratch_test_5pairs.py, .kilocodeignore, .rooignore, results\failed_*, results\c5_scen_lightgbm_c3e03ea7, results\c5_s1_cold_resume_lightgbm_*, .kaggle_kernels\
 
 # Category 5: Delete merged local-only branches (ONLY after #30 and #27 merge)
 # git branch -d chore/kaggle-organization chore/reports-and-final-docs docs/dataset-triage docs/final-reconciliation docs/paper-package exp/c5-verification exp/dataset-triage exp/j1-c5-sweep feat/app-v2-qa feat/rubric-scorer fix/ci fix/missing-statistics fix/report-integrity fix/t3-investigation
