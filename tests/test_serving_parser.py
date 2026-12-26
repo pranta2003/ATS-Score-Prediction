@@ -269,7 +269,7 @@ def test_skills_vocab_and_aliases_no_generic_words():
     aliased = extract_serving_skills("Built ML pipelines with JS, K8s, sklearn, and Postgres.")
     assert {"machine learning", "javascript", "kubernetes", "scikit-learn", "postgresql"}.issubset(aliased)
 
-    forbidden = {"years", "synthetic", "senior", "description", "hiring", "strongly", "related", "field", "computer", "science"}
+    forbidden = {"and", "the", "for", "years", "synthetic", "senior", "description", "hiring", "strongly", "related", "field", "computer", "science"}
     for sample in SYNTHETIC_SAMPLES.values():
         r_skills = extract_serving_skills(sample["resume"])
         j_skills = extract_serving_skills(sample["jd"])

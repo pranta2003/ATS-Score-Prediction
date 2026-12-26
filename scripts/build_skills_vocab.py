@@ -137,6 +137,9 @@ GENERIC_BLOCKLIST = {
     "national", "origin", "veteran", "status", "disability", "race", "color", "religion",
     "benefits", "salary", "compensation", "remote", "hybrid", "onsite", "full", "time",
     "part", "job", "apply", "please", "resume", "cv", "contact", "email", "phone",
+    "and", "the", "for", "with", "you", "are", "all", "any", "can", "not", "but",
+    "out", "use", "has", "had", "was", "who", "may", "per", "via", "non", "etc",
+    "inc", "llc", "ltd", "one", "two", "day", "end", "way", "see", "get", "set",
 }
 
 TECH_TOKEN_RE = re.compile(r"\b[a-z][a-z0-9+#.\-/]{1,28}\b")
