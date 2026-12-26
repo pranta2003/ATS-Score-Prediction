@@ -433,8 +433,9 @@ def build_interface() -> gr.Blocks:
             gr.Markdown(
                 "---\n"
                 "*Research prototype only. Benchmark labels have undocumented provenance. "
-                "Not for hiring decisions. Uploaded files and export JSONs are held in temporary storage "
-                "and deleted within 10 minutes; CV text is never written to logs.*"
+                "Not for hiring decisions. Server-side: uploaded files and export JSONs are held in temporary storage "
+                "and deleted within 10 minutes; CV text is never written to server logs. "
+                "Browser-side: Gradio's footer \"Runs\" link stores recent inputs and outputs in your browser's localStorage.*"
             )
 
             for btn, s_label in sample_btns:
