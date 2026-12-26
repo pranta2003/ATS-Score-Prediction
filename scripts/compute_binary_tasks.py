@@ -148,6 +148,68 @@ def eval_all_tasks(y_true, probs, clusters, is_constant_score=False):
     }
 
 
+def paired_cluster_bootstrap_diff(y_true, probs_a, probs_b, clusters, n_boot=1000, seed=42):
+    """Compute paired cluster-bootstrap CIs of (model_a - model_b) for accuracy and ROC-AUC."""
+    rng = np.random.RandomState(seed)
+
+    def _run_task(yt, pa, pb, cl, is_multiclass=False, pred_a=None, pred_b=None, score_a=None, score_b=None):
+        u_cl = np.unique(cl)
+        c2i = {c: np.where(cl == c)[0] for c in u_cl}
+        n_c = len(u_cl)
+
+        def _pair(idx):
+            if is_multiclass:
+                ma = _fast_metrics_3class(yt[idx], pred_a[idx], score_a[idx])
+                mb = _fast_metrics_3class(yt[idx], pred_b[idx], score_b[idx])
+            else:
+                ma = _fast_metrics_binary(yt[idx], pred_a[idx], score_a[idx])
+                mb = _fast_metrics_binary(yt[idx], pred_b[idx], score_b[idx])
+            return ma[0] - mb[0], ma[3] - mb[3]
+
+        pt_acc, pt_auc = _pair(np.arange(len(yt)))
+        boots = np.empty((n_boot, 2), dtype=np.float64)
+        for b in range(n_boot):
+            sc = rng.choice(u_cl, size=n_c, replace=True)
+            b_idx = np.concatenate([c2i[c] for c in sc])
+            boots[b] = _pair(b_idx)
+        out = {}
+        for i, name, pt in [(0, "delta_accuracy", pt_acc), (1, "delta_roc_auc", pt_auc)]:
+            col = boots[:, i]
+            col = col[~np.isnan(col)]
+            out[name] = {
+                "mean": round(float(pt), 4) if not np.isnan(pt) else None,
+                "ci95": [round(float(np.percentile(col, 2.5)), 4), round(float(np.percentile(col, 97.5)), 4)] if len(col) > 0 else None,
+            }
+        return out
+
+    # Task 1: 3-class
+    t1 = _run_task(
+        y_true, probs_a, probs_b, clusters, is_multiclass=True,
+        pred_a=np.argmax(probs_a, axis=1), pred_b=np.argmax(probs_b, axis=1),
+        score_a=probs_a, score_b=probs_b,
+    )
+    # Task 2: Good vs No Fit
+    m2 = y_true != 1
+    y2 = (y_true[m2] == 2).astype(int)
+    sa2 = probs_a[m2, 2] / np.clip(probs_a[m2, 0] + probs_a[m2, 2], 1e-12, None)
+    sb2 = probs_b[m2, 2] / np.clip(probs_b[m2, 0] + probs_b[m2, 2], 1e-12, None)
+    t2 = _run_task(
+        y2, probs_a[m2], probs_b[m2], clusters[m2], is_multiclass=False,
+        pred_a=(sa2 >= 0.5).astype(int), pred_b=(sb2 >= 0.5).astype(int),
+        score_a=sa2, score_b=sb2,
+    )
+    # Task 3: Fit vs No Fit
+    y3 = (y_true >= 1).astype(int)
+    sa3 = probs_a[:, 1] + probs_a[:, 2]
+    sb3 = probs_b[:, 1] + probs_b[:, 2]
+    t3 = _run_task(
+        y3, probs_a, probs_b, clusters, is_multiclass=False,
+        pred_a=(sa3 >= 0.5).astype(int), pred_b=(sb3 >= 0.5).astype(int),
+        score_a=sa3, score_b=sb3,
+    )
+    return {"task1_3class": t1, "task2_good_vs_nofit": t2, "task3_fit_vs_nofit": t3}
+
+
 def main():
     oof_path = PROJECT_ROOT / "results" / "c5_lightgbm_oof_predictions.parquet"
     df = pd.read_parquet(oof_path)
@@ -172,12 +234,14 @@ def main():
             "lightgbm_t2_dense": eval_all_tasks(y, s1_probs, res_clusters),
             "jd_prior_baseline": eval_all_tasks(y, s1_jd_prior, res_clusters),
             "majority_baseline": eval_all_tasks(y, s1_maj, res_clusters),
+            "paired_diff_vs_jd_prior": paired_cluster_bootstrap_diff(y, s1_probs, s1_jd_prior, res_clusters),
         },
         "S2_cold_jd": {
             "cluster_unit": "jd_id",
             "lightgbm_t2_dense": eval_all_tasks(y, s2_probs, jd_clusters),
             "resume_prior_baseline": eval_all_tasks(y, s2_res_prior, jd_clusters),
             "majority_baseline": eval_all_tasks(y, s2_maj, jd_clusters),
+            "paired_diff_vs_resume_prior": paired_cluster_bootstrap_diff(y, s2_probs, s2_res_prior, jd_clusters),
         },
     }
 
@@ -193,6 +257,10 @@ def main():
             if model_key == "cluster_unit":
                 continue
             print(f"  -- {model_key} --")
+            if model_key.startswith("paired_diff_"):
+                for task_key, m in results[scen][model_key].items():
+                    print(f"    {task_key}: dAcc={m['delta_accuracy']['mean']:+.4f} {m['delta_accuracy']['ci95']} | dAUC={m['delta_roc_auc']['mean']:+.4f} {m['delta_roc_auc']['ci95']}")
+                continue
             for task_key, m in results[scen][model_key].items():
                 print(
                     f"    {task_key}: Acc={m['accuracy']['mean']:.4f} {m['accuracy']['ci95']} | "
