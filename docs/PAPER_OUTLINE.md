@@ -3,13 +3,13 @@
 **Title:** Unmasking Leakage, Generalization Barriers, and Evaluation Baselines in Automated Resume Screening (ATS)  
 **Authors:** Pranta Kumer Pandit, Md Abu Nasr Farabi, Mesbaul Hossain Limon  
 **Artifact Venue:** Empirical Machine Learning / NLP in Recruitment Systems  
-**Date:** November 9, 2026  
+**Date:** December 26, 2026  
 
 ---
 
 ## 1. Abstract
 
-Automated Applicant Tracking Systems (ATS) increasingly employ pre-trained language models to rank candidate resumes against job descriptions (JDs). Prior benchmarks frequently report regression fits of $R^2 \approx 0.40$ [CITATION NEEDED] or high classification accuracies on un-grouped splits without examining whether models learn genuine alignment semantics or exploit task-irrelevant base rates. In this work, we conduct an audit of standard ATS benchmarks (`0xnbk/resume-ats-score-v1-en`, `cnamuangtoun/resume-job-description-fit`, and candidate corpus variants) spanning 8,000 resume-job pairs. 
+Automated Applicant Tracking Systems (ATS) increasingly employ pre-trained language models to rank candidate resumes against job descriptions (JDs). Prior student notebooks and un-grouped benchmarks frequently report regression fits of $R^2 \approx 0.40$ or high classification accuracies on un-grouped splits without examining whether models learn genuine alignment semantics or exploit task-irrelevant base rates. In this work, we conduct an audit of standard ATS benchmarks (`0xnbk/resume-ats-score-v1-en`, `cnamuangtoun/resume-job-description-fit`, and candidate corpus variants) spanning 8,000 resume-job pairs. 
 
 We reveal four structural pathologies:
 1. **Data Leakage and Split Corruption**: Random cross-validation leaks identical resumes and job descriptions across splits, inflating apparent accuracy by a measured **7.00 percentage points** over cold-resume evaluation (73.16% vs 66.16%) and by **16.96 percentage points** over cold-JD evaluation (73.16% vs 56.20%) on identical features and models.
@@ -35,7 +35,7 @@ We provide an open-source reproduction suite, an interpretable decoupled rubric 
 
 ### Section 2: Forensic Diagnosis of Prior Baselines
 - Audit of `0xnbk/resume-ats-score-v1-en`:
-  - 100 whitespace-normalized duplicate pairs across train and validation sets.
+  - 100 duplicates after whitespace/case normalization (raw-text exact duplicates: 0) across train and validation sets.
   - Regression binned accuracy (44.98%) vs Direct 3-class classification (65.81%).
   - Separator token (`" SEP "`) artifacts and leakage dynamics.
 - Triage across candidate benchmarks C1–C5:
@@ -53,6 +53,11 @@ We provide an open-source reproduction suite, an interpretable decoupled rubric 
 ### Section 4: Results & Empirical Findings
 - **Like-for-Like Leakage Quantification**: Direct comparison of identical T2 Dense + LightGBM models showing random splitting inflates accuracy by **+7.00 pp** [5.48, 8.58 pp] vs S1 and **+16.96 pp** [14.58, 19.44 pp] vs S2, with Macro-F1 inflated by **+25.05 pp** [21.72, 28.41 pp] over S2 (`reports/LEAKAGE_COMPARISON.md`).
 - **Generalization Hierarchy**: Fig 1 presentation demonstrating the drop from S1 (66.03%) to S2 (55.45%) and S3 (51.15%–51.66%).
+- **S1 JD Base-Rate Finding**: Under Cold-Resume (S1), the JD marginal prior alone achieves **60.21%** accuracy (`reports/j1_sweep_results.json`; OOF JD-prior `60.06%`), showing that models evaluated on S1 heavily exploit repeated JD base rates that vanish when predicting on unseen JDs (S2/S3).
+- **Pre-Registered Binary Reformulations (S1 / S2 / S3)**:
+  - **S1 (Cold-Resume, n=8,000 OOF)**: Good vs No Fit (6,000 pairs) Acc `81.30%` / AUC `0.8965` (vs JD-Prior `77.03%` / `0.8503`, Majority `66.67%`); Fit vs No Fit Acc `70.73%` / AUC `0.7869` (vs JD-Prior `63.96%` / `0.6838`, Majority `50.00%`).
+  - **S2 (Cold-JD, n=8,000 OOF)**: Good vs No Fit Acc `72.05%` / AUC `0.7774` (vs Resume-Prior `66.38%` / `0.6664`, Majority `66.67%`); Fit vs No Fit Acc `65.44%` / AUC `0.7585` (vs Resume-Prior `61.15%` / `0.6544`, Majority `50.00%`).
+  - **S3 (Double-Cold, 20 seeds pooled, n=3,610)**: 3-class Acc `51.11%` / AUC `0.6672` (Majority `49.31%`); Good vs No Fit (n=2,678) Acc `68.82%` / AUC `0.7117` (Majority `66.47%`); Fit vs No Fit Acc `61.77%` / AUC `0.7003` (Majority `49.31%`); JD/resume priors undefined.
 - **Feature Tier Ablation**: Fig 2 presentation comparing T1 (Lexical), T2 (Dense), T3 (Late Interaction), T4 (Lex+Dense), and T5 (Full), confirming T2 Dense is the most parsimonious foundation.
 - **Cross-Encoder vs Bi-Encoder Study**: Both models see roughly the first 500 tokens (~256 word-pieces per document for the bi-encoder; 512 for the pair cross-encoder), so the comparison reflects architecture/training setup (frozen embeddings + LightGBM vs fine-tuned MiniLM-L6 cross-encoder), not length handling (Fig 4; based on 3 split seeds).
 - **Within-JD Ranking & Calibration**: NDCG@5 performance (0.7534 on S2) and temperature scaling reducing outer-fold ECE mean $\pm$ SD on S2 from $0.1337 \pm 0.0240$ to $0.0486 \pm 0.0195$ (pooled 8,000-pair ECE: 0.1333 to 0.0357; Fig 3).
@@ -61,22 +66,25 @@ We provide an open-source reproduction suite, an interpretable decoupled rubric 
 - Why black-box neural scores fail recruiter explainability standards.
 - Architecture of the deterministic rubric engine: keyword match with diminishing returns, regex experience extraction, degree hierarchy, and seniority scoring.
 - Independent Formatting Audit: Decoupling formatting hygiene from candidate qualification match score.
-- Empirical Rubric Findings: The hand-built rubric agreed with ground-truth labels at chance level (binary AUC 0.481 [0.452, 0.512], Spearman $r = -0.017$ [-0.058, +0.025], within-JD AUC 0.5045 [0.4438, 0.5656]), demonstrating that surface keyword overlap and deterministic rule scoring do not predict label variation on this benchmark.
+- Empirical Rubric Findings: This hand-built rubric agreed with ground-truth labels at chance (binary AUC 0.481 [0.452, 0.512], Spearman $r = -0.017$ [-0.058, +0.025], within-JD AUC 0.5045 [0.4438, 0.5656]). Its keyword extractor was noisy (extracting non-skill words; see the serving skills vocabulary in `src/ats/serving/skills.py` for the cleaned display-only extractor).
 
 ### Section 6: Discussion & Production Deployment
 - Low-memory deployment: Port-first startup and background loading to prevent cloud container port scan timeouts.
+
+#### Application
+- The Gradio CV-upload prototype (`app.py`) serves the calibrated T2 Dense LightGBM model (`T=1.89`) with display-only parsing and skill-coverage chips; it has **not** been validated on uploaded CV layouts (PDF/DOCX extraction artifacts, two-column layouts) and has **not** undergone a formal demographic fairness audit.
 
 ---
 
 ## 3. Limitations & Threats to Validity
 
-1. **Sequence Truncation in Cross-Encoders**:
+1. **Sequence truncation (both models)**:
    - 99.58% of resume-job pairs in C5 exceed the 512-token limit of standard cross-encoder architectures (`all-MiniLM-L6-v2`), with a mean pair length of 1,677 tokens.
    - Longest-first truncation disproportionately drops text from either the resume or JD. Consequently, findings demonstrating bi-encoder superiority are strictly restricted to *this cross-encoder setup (MiniLM-L6, 512 tokens)*. Long-context models (e.g. 8k+ token cross-encoders) may exhibit different trade-offs.
 
 2. **Dataset Provenance & Recruiter Subjectivity**:
    - The primary dataset C5 lacks detailed annotation guidelines and demographic metadata on annotators.
-   - Ground-truth labels reflect inherent recruiter disagreement and subjectivity [CITATION NEEDED]. Models approaching human consistency on this task cannot achieve high multi-class accuracy without overfitting to noise.
+   - Prior human-agreement work on resume screening (`arXiv:2512.20164`, `docs/RELATED_RESULTS.md`) reports low inter-annotator agreement ($\kappa = 0.122$ three-class, $\kappa = 0.167$ binary) on 61 pairs, underscoring inherent label subjectivity in this task.
 
 3. **Single Pretrained Embedding Backbone**:
    - All dense feature evaluations were grounded on `sentence-transformers/all-MiniLM-L6-v2` (384 dimensions) to maintain strict workstation and free-tier serving feasibility.
