@@ -1,42 +1,46 @@
 # Hugging Face Spaces Deployment Guide
 
-**Hugging Face Spaces is the primary deployment host** for this application. Render's free 512 MB tier may not fit the updated serving dependencies (`pypdf`, `python-docx`, `sentence-transformers`, `torch`, `gradio`).
+**Hugging Face Spaces is the primary deployment host** for this application. Render's free 512 MB tier is **not expected to fit** the runtime dependencies (measured laptop peak RSS after a 3-page PDF analysis exceeds 512 MB).
 
 ---
 
-## Space Configuration Header (`README.md` YAML Frontmatter)
+## Step 1: Build the Self-Contained Space Bundle
 
-```yaml
----
-title: ATS Score Prediction
-emoji: 📄
-colorFrom: blue
-colorTo: green
-sdk: gradio
-app_file: app.py
-python_version: "3.13"
-pinned: false
----
+Run the packager from the repository root:
+
+```bash
+python scripts/build_space.py
 ```
 
+This assembles `build/hf_space/` (gitignored) containing `app.py`, `src/ats/serving/*`, `src/ats/rubric.py`, `models/c5_lightgbm_final.joblib` + metadata JSON, `requirements-space.txt` / `requirements.txt`, and `README.md` with the Space YAML header (`sdk: gradio`, `sdk_version: 6.26.0`, `app_file: app.py`, `python_version: "3.13"`).
+
 ---
 
-## Step-by-Step Deployment
+## Step 2: Create the Space in Your Browser
 
-1. **Create the Space** (you create the Space in your Hugging Face account; never share tokens in the repo):
-   - Go to [huggingface.co/new-space](https://huggingface.co/new-space).
-   - Select **SDK: Gradio**, **Template: Blank**, and **Hardware: CPU basic (16 GB RAM, Free)**.
-2. **Add the Space remote locally:**
-   ```bash
-   git remote add space https://huggingface.co/spaces/<your-username>/<your-space-name>
-   ```
-3. **Ensure required files are present:**
-   - `app.py`, `src/ats/serving/parse.py`, `src/ats/serving/pipeline.py`, `src/ats/rubric.py`
-   - `models/c5_lightgbm_final.joblib` and `models/c5_lightgbm_final_meta.json`
-   - `requirements.txt` (includes `pypdf==7.4.2`, `python-docx==1.2.0`, `gradio`, `sentence-transformers==5.7.0`, `lightgbm==4.6.0`, `torch==2.12.1`)
-4. **Push to the Space:**
-   ```bash
-   git push space feat/app-ui:main
-   ```
-   *(Authenticate using your local git credential helper when prompted.)*
-5. **Verify:** Wait for the Space status to transition from **Building** to **Running**.
+1. Sign in at [huggingface.co](https://huggingface.co) and open [huggingface.co/new-space](https://huggingface.co/new-space).
+2. Choose a Space name (e.g., `ats-score-prediction`), select **SDK: Gradio**, **Template: Blank**, and **Hardware: CPU basic (16 GB RAM, Free)**.
+3. Click **Create Space**.
+
+---
+
+## Step 3: Clone, Copy `build/hf_space/*`, Commit, and Push
+
+Authenticate using your own browser login prompt or `huggingface-cli login` (never store or share tokens in the repository):
+
+```bash
+git clone https://huggingface.co/spaces/<user>/<name>
+cd <name>
+cp -r /path/to/ATS-Score-Prediction/build/hf_space/* .
+git add .
+git commit -m "Deploy ATS Score Prediction Gradio app"
+git push
+```
+
+*(On PowerShell: `Copy-Item -Recurse -Force C:\Users\Hp\ATS-Score-Prediction\build\hf_space\* .`)*
+
+---
+
+## Step 4: Verify
+
+Wait for the Space status on Hugging Face to move from **Building** to **Running**, then test with one of the built-in synthetic CV/JD samples.
