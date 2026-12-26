@@ -10,7 +10,13 @@ import html
 import json
 import os
 import tempfile
+import time
+from pathlib import Path
 from typing import Any
+
+_DEFAULT_TEMP_DIR = Path(tempfile.gettempdir()) / "ats_gradio_cache"
+os.environ.setdefault("GRADIO_TEMP_DIR", str(_DEFAULT_TEMP_DIR))
+Path(os.environ["GRADIO_TEMP_DIR"]).mkdir(parents=True, exist_ok=True)
 
 import gradio as gr
 
@@ -59,11 +65,21 @@ def _render_probability_bars(result: dict[str, Any]) -> str:
         f'<div class="ats-card">'
         f'  <div class="ats-verdict-row">'
         f'    <span class="ats-verdict-badge" style="background:{colors.get(result["verdict"], "#334155")};">{verdict}</span>'
-        f'    <span class="ats-fit-index">Composite Fit Index: <strong>{result["composite_fit_index"]:.1f} / 100</strong></span>'
         f"  </div>"
         f'  <p class="ats-muted">Probabilities are temperature-calibrated (T={temp:.2f}) for <strong>NEW job descriptions</strong> (S2 Cold-JD).</p>'
         f'  {"".join(bars_html)}'
+        f'  <p class="ats-fit-index ats-muted" style="margin-top:10px;">Expected-fit index (0 = No Fit, 50 = Potential, 100 = Good): '
+        f'<strong>{result["expected_fit_index"]:.1f} / 100</strong> — a transformation of the probabilities, not a validated score.</p>'
         f'  {warnings_html}'
+        f"</div>"
+    )
+
+
+def _render_error_card(message: str) -> str:
+    return (
+        f'<div class="ats-card" style="border-color:#b91c1c;background:rgba(185,28,28,0.10);">'
+        f'  <strong style="color:#b91c1c;">Analysis Error</strong>'
+        f'  <p style="margin:6px 0 0 0;">{html.escape(message)}</p>'
         f"</div>"
     )
 
@@ -72,12 +88,13 @@ def _render_metadata_and_skills(result: dict[str, Any]) -> str:
     meta = result["metadata"]
     matched = result["jd_skill_coverage"]["matched"]
     missing = result["jd_skill_coverage"]["missing"]
+    skills_count = meta.get("skills_count", len(meta.get("skills_found", [])))
 
-    matched_chips = "".join(f'<span class="ats-chip ats-chip-ok">{html.escape(s)}</span>' for s in matched[:30])
+    matched_chips = "".join(f'<span class="ats-chip ats-chip-ok">{html.escape(s)}</span>' for s in matched[:40])
     if not matched_chips:
         matched_chips = '<span class="ats-muted">No overlapping JD skills detected.</span>'
 
-    missing_chips = "".join(f'<span class="ats-chip ats-chip-miss">{html.escape(s)}</span>' for s in missing[:30])
+    missing_chips = "".join(f'<span class="ats-chip ats-chip-miss">{html.escape(s)}</span>' for s in missing[:40])
     if not missing_chips:
         missing_chips = '<span class="ats-muted">No missing JD skills detected.</span>'
 
@@ -88,9 +105,9 @@ def _render_metadata_and_skills(result: dict[str, Any]) -> str:
         f'    <div><span class="ats-muted">Word Count</span><br><strong>{meta["word_count"]}</strong></div>'
         f'    <div><span class="ats-muted">Years Experience</span><br><strong>{meta["years_experience"]}</strong></div>'
         f'    <div><span class="ats-muted">Highest Degree</span><br><strong>{html.escape(str(meta["highest_degree"]))}</strong></div>'
-        f'    <div><span class="ats-muted">Skills Detected</span><br><strong>{len(meta["skills_found"])}</strong></div>'
+        f'    <div><span class="ats-muted">Skills Detected</span><br><strong>{skills_count}</strong></div>'
         f"  </div>"
-        f'  <h4>JD Skill Coverage Checklist (Coverage Only, Not a Score)</h4>'
+        f'  <h4>Skill overlap with the job description (coverage only, not a score)</h4>'
         f'  <div class="ats-chips-group"><div class="ats-muted">Matched ({len(matched)})</div>{matched_chips}</div>'
         f'  <div class="ats-chips-group"><div class="ats-muted">Missing ({len(missing)})</div>{missing_chips}</div>'
         f"</div>"
@@ -165,7 +182,7 @@ def predict_ats(resume: str, job_description: str):
         warnings_md = "\n\n**Notices:**\n" + "\n".join(f"- {w}" for w in res["warnings"])
     report = (
         f"### Assessment: **{res['verdict']}**\n\n"
-        f"- **Composite Fit Index:** `{res['composite_fit_index']:.1f} / 100`\n"
+        f"- **Expected-Fit Index:** `{res['expected_fit_index']:.1f} / 100`\n"
         f"- **Model Confidence:** `{res['confidence'] * 100.0:.1f}%`\n\n"
         f"#### Calibrated Class Probabilities (T={res['temperature']:.2f})\n"
         f"- **Good Fit:** `{probs['Good Fit'] * 100.0:.1f}%`\n"
@@ -174,7 +191,26 @@ def predict_ats(resume: str, job_description: str):
         f"{warnings_md}\n\n"
         f"*Probabilities are calibrated for NEW job descriptions (S2).*"
     )
-    return round(res["composite_fit_index"], 1), res["verdict"], report
+    return round(res["expected_fit_index"], 1), res["verdict"], report
+
+
+def cleanup_gradio_cache(max_age_seconds: int = 600) -> int:
+    """Delete temporary uploaded/export files older than max_age_seconds from GRADIO_TEMP_DIR."""
+    cache_dir = Path(os.environ.get("GRADIO_TEMP_DIR", str(_DEFAULT_TEMP_DIR)))
+    if not cache_dir.exists():
+        return 0
+    cutoff = time.time() - max_age_seconds
+    removed = 0
+    for p in sorted(cache_dir.rglob("*"), reverse=True):
+        try:
+            if p.is_file() and p.stat().st_mtime < cutoff:
+                p.unlink(missing_ok=True)
+                removed += 1
+            elif p.is_dir() and not any(p.iterdir()):
+                p.rmdir()
+        except OSError:
+            pass
+    return removed
 
 
 def run_ui_analysis(
@@ -183,11 +219,15 @@ def run_ui_analysis(
     jd_file: Any,
     jd_paste: str,
 ):
+    cleanup_gradio_cache(600)
     status = get_model_status()
     if not status["ready"]:
-        if status["error"] is not None:
-            raise gr.Error(f"Model initialization failed: {status['error']}")
-        raise gr.Error("Model is still loading in the background. Please wait ~15-30 seconds and retry.")
+        msg = (
+            f"Model initialization failed: {status['error']}"
+            if status["error"] is not None
+            else "Model is still loading in the background. Please wait ~15-30 seconds and retry."
+        )
+        return _render_error_card(msg), "", "", "", None
 
     try:
         if cv_file is not None:
@@ -212,14 +252,18 @@ def run_ui_analysis(
             )
             result["export_json"]["warnings"] = result["warnings"]
     except (ParseError, ValueError, RuntimeError) as exc:
-        raise gr.Error(str(exc)) from exc
+        return _render_error_card(str(exc)), "", "", "", None
 
     prob_html = _render_probability_bars(result)
     meta_html = _render_metadata_and_skills(result)
     sec_html = _render_sections(result)
     read_html = _render_what_model_read(result)
 
-    tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8")
+    cache_dir = Path(os.environ.get("GRADIO_TEMP_DIR", str(_DEFAULT_TEMP_DIR)))
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    tmp = tempfile.NamedTemporaryFile(
+        mode="w", prefix="ats_export_", suffix=".json", dir=cache_dir, delete=False, encoding="utf-8"
+    )
     json.dump(result["export_json"], tmp, indent=2)
     tmp.close()
 
@@ -229,8 +273,8 @@ def run_ui_analysis(
 def load_synthetic_sample(sample_name: str):
     sample = SYNTHETIC_SAMPLES.get(sample_name)
     if not sample:
-        return "", ""
-    return sample["resume"], sample["jd"]
+        return "", "", gr.Tabs(selected="paste")
+    return sample["resume"], sample["jd"], gr.Tabs(selected="paste")
 
 
 CUSTOM_CSS = """
@@ -288,19 +332,45 @@ def healthz() -> dict[str, Any]:
 def _healthz_label() -> str:
     h = healthz()
     if h["error"]:
-        return f"Model error: {h['error']}"
-    return "Model status: Ready" if h["ready"] else "Model status: Loading in background..."
+        return f"**Model error:** {h['error']}"
+    return "**Model status:** Ready" if h["ready"] else "**Model status:** Loading in background..."
+
+
+def _poll_readiness():
+    h = healthz()
+    active = not bool(h["ready"] or h["error"])
+    return _healthz_label(), gr.Timer(active=active)
+
+
+def _render_benchmark_markdown() -> str:
+    summary_path = Path(__file__).resolve().parent / "models" / "benchmark_summary.json"
+    if not summary_path.exists():
+        return "*Benchmark summary file (`models/benchmark_summary.json`) not found.*"
+    data = json.loads(summary_path.read_text(encoding="utf-8"))
+    rows = [
+        "| Scenario | 3-Class Acc (Majority) | Good vs No Fit AUC | Fit vs No Fit Acc | Fit vs No Fit AUC |",
+        "|---|---|---|---|---|",
+    ]
+    for key in ("S1", "S2", "S3"):
+        sc = data["scenarios"][key]
+        rows.append(
+            f"| **{sc['label']}** | {sc['three_class_accuracy'] * 100:.2f}% ({sc['majority_baseline_accuracy'] * 100:.2f}%) "
+            f"| {sc['good_vs_nofit_auc']:.4f} | {sc['fit_vs_nofit_accuracy'] * 100:.2f}% | {sc['fit_vs_nofit_auc']:.4f} |"
+        )
+    return "\n".join(rows)
 
 
 def build_interface() -> gr.Blocks:
-    with gr.Blocks(title="ATS Score Prediction — Research Prototype") as demo:
+    with gr.Blocks(title="ATS Score Prediction — Research Prototype", delete_cache=(600, 600)) as demo:
         with gr.Column(elem_classes=["ats-shell"]):
             gr.Markdown(
                 "# ATS Score Prediction (Research Prototype)\n"
                 "Calibrated 3-class LightGBM (`T2 Dense`, `all-MiniLM-L6-v2`) with CV upload, section parsing, and token-window inspection."
             )
             status_md = gr.Markdown(value=_healthz_label)
-            health_btn = gr.Button("Check Model Readiness", size="sm", variant="secondary")
+            readiness_timer = gr.Timer(value=2.0, active=True)
+            readiness_timer.tick(fn=_poll_readiness, outputs=[status_md, readiness_timer])
+            health_btn = gr.Button("Check Model Readiness", size="sm", variant="secondary", visible=False)
             health_json = gr.JSON(visible=False)
             health_btn.click(fn=healthz, outputs=[health_json], api_name="healthz")
             gr.Markdown(
@@ -311,20 +381,24 @@ def build_interface() -> gr.Blocks:
             with gr.Row():
                 sample_btns = []
                 for label in SYNTHETIC_SAMPLES:
-                    btn = gr.Button(f"Load: {label}", size="sm", variant="secondary")
+                    btn = gr.Button(label, size="sm", variant="secondary")
                     sample_btns.append((btn, label))
+            gr.Markdown(
+                "*Samples are short invented texts; benchmark resumes average about 700 words, "
+                "so results on short texts are unreliable.*"
+            )
 
             with gr.Row():
                 with gr.Column(scale=1):
                     gr.Markdown("### 1. Candidate CV")
-                    with gr.Tabs():
-                        with gr.Tab("Upload CV"):
+                    with gr.Tabs(selected="upload") as cv_tabs:
+                        with gr.Tab("Upload CV", id="upload"):
                             cv_file = gr.File(
                                 label="Upload CV (PDF, DOCX, TXT — max 5 MB, max 10 pages)",
                                 file_types=[".pdf", ".docx", ".txt"],
                                 type="filepath",
                             )
-                        with gr.Tab("Paste text"):
+                        with gr.Tab("Paste text", id="paste"):
                             cv_paste = gr.Textbox(
                                 label="Paste Resume Text",
                                 lines=12,
@@ -354,24 +428,19 @@ def build_interface() -> gr.Blocks:
             json_out = gr.File(label="Download result (JSON, without CV text)")
 
             with gr.Accordion("Benchmark Results (C5: 8,000 Pairs, Honest Cold-Entity Splits)", open=False):
-                gr.Markdown(
-                    "| Scenario | 3-Class Acc | Good vs No Fit AUC | Fit vs No Fit AUC |\n"
-                    "|---|---|---|---|\n"
-                    "| **S1 (Cold Resume)** | 66.50% | 0.8965 | 0.7869 |\n"
-                    "| **S2 (Cold JD)** | 55.59% | 0.7774 | 0.7585 |\n"
-                    "| **S3 (Double Cold, 20-seed J1)** | 51.15% | — | — |\n"
-                )
+                gr.Markdown(_render_benchmark_markdown())
 
             gr.Markdown(
                 "---\n"
                 "*Research prototype only. Benchmark labels have undocumented provenance. "
-                "Not for hiring decisions. No CV or job description data is stored or logged.*"
+                "Not for hiring decisions. Uploaded files and export JSONs are held in temporary storage "
+                "and deleted within 10 minutes; CV text is never written to logs.*"
             )
 
             for btn, s_label in sample_btns:
                 btn.click(
                     fn=lambda lbl=s_label: load_synthetic_sample(lbl),
-                    outputs=[cv_paste, jd_paste],
+                    outputs=[cv_paste, jd_paste, cv_tabs],
                 )
 
             run_btn.click(

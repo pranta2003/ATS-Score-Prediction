@@ -140,7 +140,7 @@ def test_xss_strings_escaped_in_html_renderers():
     xss = '<script>alert("xss")</script> <img src=x onerror=alert(1)>'
     fake_result = {
         "verdict": "Good Fit",
-        "composite_fit_index": 80.0,
+        "expected_fit_index": 80.0,
         "temperature": 1.89,
         "probabilities": {"Good Fit": 0.7, "Potential Fit": 0.2, "No Fit": 0.1},
         "warnings": [xss],
@@ -257,5 +257,59 @@ def test_extraction_timeout_returns_friendly_error(monkeypatch, tmp_path):
     monkeypatch.setattr(parse_mod, "_extract_pdf_text", _slow)
     with pytest.raises(ParseError, match="timed out"):
         validate_and_extract_text(p, timeout_seconds=0.05)
+
+
+def test_skills_vocab_and_aliases_no_generic_words():
+    from src.ats.serving.pipeline import SYNTHETIC_SAMPLES
+    from src.ats.serving.skills import extract_serving_skills, load_skills_vocab
+
+    vocab = load_skills_vocab()
+    assert 500 <= len(vocab) <= 2000
+
+    aliased = extract_serving_skills("Built ML pipelines with JS, K8s, sklearn, and Postgres.")
+    assert {"machine learning", "javascript", "kubernetes", "scikit-learn", "postgresql"}.issubset(aliased)
+
+    forbidden = {"years", "synthetic", "senior", "description", "hiring", "strongly", "related", "field", "computer", "science"}
+    for sample in SYNTHETIC_SAMPLES.values():
+        r_skills = extract_serving_skills(sample["resume"])
+        j_skills = extract_serving_skills(sample["jd"])
+        assert not (r_skills & forbidden)
+        assert not (j_skills & forbidden)
+
+
+def test_true_skills_count_not_capped_at_40():
+    from src.ats.serving.skills import load_skills_vocab
+
+    vocab = load_skills_vocab()
+    many = ", ".join(vocab[:55])
+    meta = extract_display_metadata(f"Skills: {many}")
+    assert meta["skills_count"] >= 45
+    assert len(meta["skills_found"]) == 40
+
+
+def test_token_window_uses_254_usable_wordpieces():
+    from src.ats.serving.pipeline import _compute_token_window
+
+    class _FakeTok:
+        def __call__(self, text, add_special_tokens=False, return_offsets_mapping=True):
+            words = text.split()
+            ids = list(range(len(words)))
+            offsets = []
+            pos = 0
+            for w in words:
+                idx = text.index(w, pos)
+                offsets.append((idx, idx + len(w)))
+                pos = idx + len(w)
+            return {"input_ids": ids, "offset_mapping": offsets}
+
+    class _FakeModel:
+        tokenizer = _FakeTok()
+
+    long_txt = " ".join(f"w{i}" for i in range(300))
+    win = _compute_token_window(long_txt, max_wp=254, model=_FakeModel())
+    assert win["visible_wordpieces"] == 254
+    assert win["total_wordpieces"] == 300
+    assert win["truncated"] is True
+
 
 

@@ -52,7 +52,7 @@ def test_input_warnings():
     long_resume = "word " * 300
     long_jd = "requirement " * 300
     fit_idx, pred_class, report = app.predict_ats(long_resume, long_jd)
-    assert "first 256 word-pieces" in report
+    assert "first 250 word-pieces" in report
     assert "Good Fit" in pred_class
 
     # Identical text test
@@ -75,3 +75,69 @@ def test_fairness_perturbation():
 
     assert fit_m == fit_f, f"Prediction discrepancy on demographic perturbation: {fit_m} vs {fit_f}"
     assert class_m == class_f, f"Category discrepancy on demographic perturbation: {class_m} vs {class_f}"
+
+
+def test_run_ui_analysis_error_clears_all_panels(monkeypatch, tmp_path):
+    import src.ats.serving.pipeline as pl
+
+    monkeypatch.setattr(pl, "_models_ready", True)
+    monkeypatch.setattr(pl, "_load_error", None)
+    monkeypatch.setattr(pl, "_sbert_model", app.sbert_model)
+    monkeypatch.setattr(pl, "_lgb_model", app.lgb_model)
+    monkeypatch.setattr(pl, "_model_meta", app.model_meta)
+
+    sample = next(iter(pl.SYNTHETIC_SAMPLES.values()))
+    ok = app.run_ui_analysis(None, sample["resume"], None, sample["jd"])
+    assert "Good Fit" in ok[0] or "Potential Fit" in ok[0] or "No Fit" in ok[0]
+    assert ok[1] != "" and ok[2] != "" and ok[3] != "" and ok[4] is not None
+
+    from fpdf import FPDF
+    pdf = FPDF()
+    pdf.add_page()
+    blank = tmp_path / "scanned.pdf"
+    blank.write_bytes(bytes(pdf.output()))
+
+    err = app.run_ui_analysis(str(blank), "", None, sample["jd"])
+    assert "Analysis Error" in err[0]
+    assert "No text found" in err[0]
+    assert err[1] == "" and err[2] == "" and err[3] == "" and err[4] is None
+
+
+def test_benchmark_summary_matches_sources():
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    bm = json.loads((root / "models" / "benchmark_summary.json").read_text(encoding="utf-8"))
+    j1 = json.loads((root / "reports" / "j1_sweep_results.json").read_text(encoding="utf-8"))
+    b12 = json.loads((root / "results" / "binary_tasks_results.json").read_text(encoding="utf-8"))
+    b3 = json.loads((root / "results" / "s3_binary_tasks_results.json").read_text(encoding="utf-8"))
+
+    assert bm["scenarios"]["S1"]["three_class_accuracy"] == round(j1["S1_cold_resume"]["lightgbm"]["accuracy"], 4)
+    assert bm["scenarios"]["S1"]["majority_baseline_accuracy"] == round(j1["S1_cold_resume"]["majority"]["accuracy"], 4)
+    assert bm["scenarios"]["S1"]["good_vs_nofit_auc"] == b12["S1_cold_resume"]["lightgbm_t2_dense"]["task2_good_vs_nofit"]["roc_auc"]["mean"]
+    assert bm["scenarios"]["S2"]["three_class_accuracy"] == round(j1["S2_cold_jd"]["lightgbm"]["accuracy"], 4)
+    assert bm["scenarios"]["S2"]["fit_vs_nofit_auc"] == b12["S2_cold_jd"]["lightgbm_t2_dense"]["task3_fit_vs_nofit"]["roc_auc"]["mean"]
+    assert bm["scenarios"]["S3"]["three_class_accuracy"] == round(j1["S3_double_cold"]["lightgbm"]["accuracy"], 4)
+    assert bm["scenarios"]["S3"]["majority_baseline_accuracy"] == round(j1["S3_double_cold"]["majority"]["accuracy"], 4)
+    assert bm["scenarios"]["S3"]["good_vs_nofit_auc"] == b3["lightgbm_t2_dense"]["task2_good_vs_nofit"]["roc_auc"]["mean"]
+
+
+def test_gradio_cache_cleanup(monkeypatch, tmp_path):
+    import os
+    import time
+
+    monkeypatch.setenv("GRADIO_TEMP_DIR", str(tmp_path))
+    old_f = tmp_path / "old_export.json"
+    old_f.write_text("{}", encoding="utf-8")
+    old_time = time.time() - 700
+    os.utime(old_f, (old_time, old_time))
+
+    fresh_f = tmp_path / "fresh_export.json"
+    fresh_f.write_text("{}", encoding="utf-8")
+
+    removed = app.cleanup_gradio_cache(max_age_seconds=600)
+    assert removed == 1
+    assert not old_f.exists()
+    assert fresh_f.exists()
+

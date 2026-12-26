@@ -13,10 +13,8 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from src.ats.rubric import (
-    extract_keywords,
-    extract_years_experience,
-)
+from src.ats.rubric import extract_years_experience
+from src.ats.serving.skills import extract_serving_skills
 
 MAX_FILE_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_PDF_PAGES = 10
@@ -296,11 +294,12 @@ def extract_display_metadata(text: str, sections: list[dict[str, str]] | None = 
     words = text.split()
     degree_lvl = extract_serving_degree_level(text)
     degree_names = {0: "Not detected", 1: "Associate / Diploma", 2: "Bachelor's", 3: "Master's", 4: "Doctorate / PhD"}
-    skills = sorted(extract_keywords(text))
+    skills = sorted(extract_serving_skills(text))
     return {
         "word_count": len(words),
         "years_experience": extract_years_experience(text),
         "highest_degree": degree_names.get(degree_lvl, "Not detected"),
+        "skills_count": len(skills),
         "skills_found": skills[:40],
         "section_names": [s["name"] for s in (sections or split_sections(text))],
     }

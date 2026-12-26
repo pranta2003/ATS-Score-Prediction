@@ -15,6 +15,9 @@ FILES_TO_COPY = [
     "src/ats/serving/__init__.py",
     "src/ats/serving/parse.py",
     "src/ats/serving/pipeline.py",
+    "src/ats/serving/skills.py",
+    "data/skills_vocab.txt",
+    "models/benchmark_summary.json",
     "models/c5_lightgbm_final.joblib",
     "models/c5_lightgbm_final_meta.json",
 ]
