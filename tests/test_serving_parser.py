@@ -312,4 +312,11 @@ def test_token_window_uses_254_usable_wordpieces():
     assert win["truncated"] is True
 
 
+def test_normalize_extracted_text_is_idempotent():
+    tricky = "VLCT for IC Testing- \nATE\n\n\nSummary  \t  Engineer"
+    n1, _ = normalize_extracted_text(tricky)
+    n2, _ = normalize_extracted_text(n1)
+    assert n1 == n2
+
+
 

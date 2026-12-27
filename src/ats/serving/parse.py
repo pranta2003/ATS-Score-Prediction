@@ -103,12 +103,12 @@ class ParseError(ValueError):
 
 
 def normalize_extracted_text(text: str, max_chars: int = MAX_TEXT_CHARS) -> tuple[str, bool]:
-    """Normalize line breaks, soft hyphenation, and excess whitespace; cap length."""
+    """Normalize line breaks, soft hyphenation, and excess whitespace; cap length (idempotent)."""
     cleaned = text.replace("\r\n", "\n").replace("\r", "\n")
+    # Collapse horizontal whitespace per line first so soft-hyphen joining is idempotent
+    cleaned = "\n".join(re.sub(r"[ \t]+", " ", line).strip() for line in cleaned.split("\n"))
     # Join soft-hyphenated words split across line breaks
     cleaned = re.sub(r"([A-Za-z])-\n([A-Za-z])", r"\1\2", cleaned)
-    # Collapse horizontal whitespace per line
-    cleaned = "\n".join(re.sub(r"[ \t]+", " ", line).strip() for line in cleaned.split("\n"))
     # Collapse 3+ consecutive newlines to 2
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
     truncated = len(cleaned) > max_chars
