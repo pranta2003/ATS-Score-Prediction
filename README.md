@@ -197,11 +197,12 @@ Then open `http://127.0.0.1:7860/` in your browser.
 - **Cleanup:** Extraction cleanup is limited to line-break, soft-hyphenation, and whitespace normalization.
 - **Upload & Truncation Limitations:**
   - Uploaded-CV layouts differ from the benchmark's plain text; the model was **not validated on uploaded CVs**, and two-column PDFs may extract badly.
-  - The model reads only the beginning of each document (about the first 256 word-pieces).
-- **Benchmark Results (C5, 8,000 pairs; `results/binary_tasks_results.json` & `reports/j1_sweep_results.json`):**
-  - **S1 (Cold Resume):** 3-class Acc `66.50%`, Good-vs-No-Fit AUC `0.8965`, Fit-vs-No-Fit AUC `0.7869`
-  - **S2 (Cold JD):** 3-class Acc `55.59%`, Good-vs-No-Fit AUC `0.7774`, Fit-vs-No-Fit AUC `0.7585`
-  - **S3 (Double Cold, 20-seed J1):** 3-class Acc `51.15%`
+  - The model reads only the beginning of each document (about the first 250 word-pieces; 254 usable WordPiece tokens after `[CLS]`/`[SEP]`).
+- **Privacy:** Uploaded files and export JSONs are held in temporary storage (`GRADIO_TEMP_DIR`) and deleted within 10 minutes (`delete_cache=(300, 300)`); CV text is never written to server logs; browser run history (`Runs`) is disabled (`run_history=False`).
+- **Benchmark Results (C5, 8,000 pairs; `reports/j1_sweep_results.json`, `results/binary_tasks_results.json`, `results/s3_binary_tasks_results.json`):**
+  - **S1 (Cold Resume):** 3-class Acc `66.03%` (Maj `50.00%`), Good-vs-No-Fit Primary AUC `0.8949` (Cond-Norm sec `0.8965`), Fit-vs-No-Fit AUC `0.7869`
+  - **S2 (Cold JD):** 3-class Acc `55.45%` (Maj `50.00%`), Good-vs-No-Fit Primary AUC `0.7570` (Cond-Norm sec `0.7774`), Fit-vs-No-Fit AUC `0.7585`
+  - **S3 (Double Cold, 20-seed):** 3-class Acc `51.15%` (Maj `49.23%`), Good-vs-No-Fit Primary AUC `0.6931` (Cond-Norm sec `0.7117`), Fit-vs-No-Fit AUC `0.7003`
 - **Primary Host:** Hugging Face Spaces (`docs/HF_SPACES_GUIDE.md`). Render's free 512 MB tier may not fit the serving dependencies.
 
 ## Data Setup

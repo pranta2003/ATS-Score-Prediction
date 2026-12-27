@@ -382,14 +382,16 @@ def _render_benchmark_markdown() -> str:
         return "*Benchmark summary file (`models/benchmark_summary.json`) not found.*"
     data = json.loads(summary_path.read_text(encoding="utf-8"))
     rows = [
-        "| Scenario | 3-Class Acc (Majority) | Good vs No Fit AUC | Fit vs No Fit Acc | Fit vs No Fit AUC |",
-        "|---|---|---|---|---|",
+        "| Scenario | 3-Class Acc (Majority) | Good vs No Fit AUC (Primary `P(Good)`) | Good vs No Fit AUC (Cond-Norm sec) | Fit vs No Fit Acc | Fit vs No Fit AUC |",
+        "|---|---|---|---|---|---|",
     ]
     for key in ("S1", "S2", "S3"):
         sc = data["scenarios"][key]
+        cond_val = sc.get("good_vs_nofit_auc_cond_secondary")
+        cond_str = f"{cond_val:.4f}" if cond_val is not None else "—"
         rows.append(
             f"| **{sc['label']}** | {sc['three_class_accuracy'] * 100:.2f}% ({sc['majority_baseline_accuracy'] * 100:.2f}%) "
-            f"| {sc['good_vs_nofit_auc']:.4f} | {sc['fit_vs_nofit_accuracy'] * 100:.2f}% | {sc['fit_vs_nofit_auc']:.4f} |"
+            f"| {sc['good_vs_nofit_auc']:.4f} | {cond_str} | {sc['fit_vs_nofit_accuracy'] * 100:.2f}% | {sc['fit_vs_nofit_auc']:.4f} |"
         )
     return "\n".join(rows)
 

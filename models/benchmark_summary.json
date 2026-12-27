@@ -9,7 +9,8 @@
       "label": "S1 (Cold Resume)",
       "three_class_accuracy": 0.6603,
       "majority_baseline_accuracy": 0.5,
-      "good_vs_nofit_auc": 0.8965,
+      "good_vs_nofit_auc": 0.8949,
+      "good_vs_nofit_auc_cond_secondary": 0.8965,
       "fit_vs_nofit_accuracy": 0.7073,
       "fit_vs_nofit_auc": 0.7869
     },
@@ -17,7 +18,8 @@
       "label": "S2 (Cold JD)",
       "three_class_accuracy": 0.5545,
       "majority_baseline_accuracy": 0.5,
-      "good_vs_nofit_auc": 0.7774,
+      "good_vs_nofit_auc": 0.757,
+      "good_vs_nofit_auc_cond_secondary": 0.7774,
       "fit_vs_nofit_accuracy": 0.6544,
       "fit_vs_nofit_auc": 0.7585
     },
@@ -25,7 +27,8 @@
       "label": "S3 (Double Cold, 20-seed)",
       "three_class_accuracy": 0.5115,
       "majority_baseline_accuracy": 0.4923,
-      "good_vs_nofit_auc": 0.7117,
+      "good_vs_nofit_auc": 0.6931,
+      "good_vs_nofit_auc_cond_secondary": 0.7117,
       "fit_vs_nofit_accuracy": 0.6177,
       "fit_vs_nofit_auc": 0.7003
     }
