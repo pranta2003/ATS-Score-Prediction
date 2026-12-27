@@ -598,7 +598,7 @@ Governed by [DECISIONS.md](harness/DECISIONS.md):
 
 ---
 
-## 11. Appendix: Cell Provenance
+## 11. Appendix: Cell Provenance Mapping
 
 | Section | Field | Artifact | Key Path |
 |---|---|---|---|
