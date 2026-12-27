@@ -124,13 +124,17 @@ def eval_all_tasks(y_true, probs, clusters, is_constant_score=False):
     t1 = cluster_bootstrap_metrics(y_true, pred_3, score_3, clusters, is_multiclass=True)
 
     # Task 2: Good Fit (2) vs No Fit (0), Potential Fit (1) excluded
+    # Pre-registered primary score: P(Good Fit); conditional-normalized P(Good)/(P(No)+P(Good)) is secondary
     mask2 = y_true != 1
     y2 = (y_true[mask2] == 2).astype(int)
     p2_raw = probs[mask2]
     denom = np.clip(p2_raw[:, 0] + p2_raw[:, 2], 1e-12, None)
-    s2 = p2_raw[:, 2] / denom
-    pred2 = (s2 >= 0.5).astype(int)
-    t2 = cluster_bootstrap_metrics(y2, pred2, s2, clusters[mask2], is_multiclass=False)
+    s2_primary = p2_raw[:, 2]
+    s2_cond = p2_raw[:, 2] / denom
+    pred2 = (p2_raw[:, 2] >= p2_raw[:, 0]).astype(int)
+    t2 = cluster_bootstrap_metrics(y2, pred2, s2_primary, clusters[mask2], is_multiclass=False)
+    t2_cond = cluster_bootstrap_metrics(y2, pred2, s2_cond, clusters[mask2], is_multiclass=False)
+    t2["roc_auc_conditional_secondary"] = t2_cond["roc_auc"]
     t2["n_samples"] = int(mask2.sum())
     t2["n_excluded_potential_fit"] = int((~mask2).sum())
 
@@ -188,14 +192,15 @@ def paired_cluster_bootstrap_diff(y_true, probs_a, probs_b, clusters, n_boot=100
         pred_a=np.argmax(probs_a, axis=1), pred_b=np.argmax(probs_b, axis=1),
         score_a=probs_a, score_b=probs_b,
     )
-    # Task 2: Good vs No Fit
+    # Task 2: Good vs No Fit (primary score = P(Good Fit))
     m2 = y_true != 1
     y2 = (y_true[m2] == 2).astype(int)
-    sa2 = probs_a[m2, 2] / np.clip(probs_a[m2, 0] + probs_a[m2, 2], 1e-12, None)
-    sb2 = probs_b[m2, 2] / np.clip(probs_b[m2, 0] + probs_b[m2, 2], 1e-12, None)
+    sa2 = probs_a[m2, 2]
+    sb2 = probs_b[m2, 2]
     t2 = _run_task(
         y2, probs_a[m2], probs_b[m2], clusters[m2], is_multiclass=False,
-        pred_a=(sa2 >= 0.5).astype(int), pred_b=(sb2 >= 0.5).astype(int),
+        pred_a=(probs_a[m2, 2] >= probs_a[m2, 0]).astype(int),
+        pred_b=(probs_b[m2, 2] >= probs_b[m2, 0]).astype(int),
         score_a=sa2, score_b=sb2,
     )
     # Task 3: Fit vs No Fit

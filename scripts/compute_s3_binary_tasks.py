@@ -143,8 +143,11 @@ def main() -> None:
 
     m2 = y != 1
     y2 = (y[m2] == 2).astype(int)
-    s2 = probs[m2, 2] / np.clip(probs[m2, 0] + probs[m2, 2], 1e-12, None)
-    maj_s2 = maj_probs[m2, 2] / np.clip(maj_probs[m2, 0] + maj_probs[m2, 2], 1e-12, None)
+    s2 = probs[m2, 2]
+    s2_cond = probs[m2, 2] / np.clip(probs[m2, 0] + probs[m2, 2], 1e-12, None)
+    pred2 = (probs[m2, 2] >= probs[m2, 0]).astype(int)
+    maj_s2 = maj_probs[m2, 2]
+    maj_pred2 = (maj_probs[m2, 2] >= maj_probs[m2, 0]).astype(int)
 
     y3 = (y >= 1).astype(int)
     s3 = probs[:, 1] + probs[:, 2]
@@ -159,7 +162,8 @@ def main() -> None:
             "lightgbm_t2_dense": {
                 "task1_3class": boot(y, preds, probs, cl, is_mc=True),
                 "task2_good_vs_nofit": {
-                    **boot(y2, (s2 >= 0.5).astype(int), s2, m2_cl),
+                    **boot(y2, pred2, s2, m2_cl),
+                    "roc_auc_conditional_secondary": boot(y2, pred2, s2_cond, m2_cl)["roc_auc"],
                     "n_samples": int(m2.sum()),
                     "n_excluded_potential_fit": int((~m2).sum()),
                 },
@@ -170,12 +174,12 @@ def main() -> None:
             },
             "majority_baseline": {
                 "task1_3class": boot(y, maj_preds, maj_probs, cl, is_mc=True),
-                "task2_good_vs_nofit": boot(y2, (maj_s2 >= 0.5).astype(int), maj_s2, m2_cl),
+                "task2_good_vs_nofit": boot(y2, maj_pred2, maj_s2, m2_cl),
                 "task3_fit_vs_nofit": boot(y3, (maj_s3 >= 0.5).astype(int), maj_s3, cl),
             },
             "paired_diff_vs_majority": {
                 "task1_3class": paired_boot(y, preds, probs, maj_preds, maj_probs, cl, is_mc=True),
-                "task2_good_vs_nofit": paired_boot(y2, (s2 >= 0.5).astype(int), s2, (maj_s2 >= 0.5).astype(int), maj_s2, m2_cl),
+                "task2_good_vs_nofit": paired_boot(y2, pred2, s2, maj_pred2, maj_s2, m2_cl),
                 "task3_fit_vs_nofit": paired_boot(y3, (s3 >= 0.5).astype(int), s3, (maj_s3 >= 0.5).astype(int), maj_s3, cl),
             },
         }
@@ -188,6 +192,12 @@ def main() -> None:
         "task1_3class": _pick_wider(res_suite["lightgbm_t2_dense"]["task1_3class"], jd_suite["lightgbm_t2_dense"]["task1_3class"]),
         "task2_good_vs_nofit": {
             **_pick_wider(res_suite["lightgbm_t2_dense"]["task2_good_vs_nofit"], jd_suite["lightgbm_t2_dense"]["task2_good_vs_nofit"]),
+            "roc_auc_conditional_secondary": (
+                res_suite["lightgbm_t2_dense"]["task2_good_vs_nofit"]["roc_auc_conditional_secondary"]
+                if res_suite["lightgbm_t2_dense"]["task2_good_vs_nofit"]["roc_auc_conditional_secondary"]["width"]
+                >= jd_suite["lightgbm_t2_dense"]["task2_good_vs_nofit"]["roc_auc_conditional_secondary"]["width"]
+                else jd_suite["lightgbm_t2_dense"]["task2_good_vs_nofit"]["roc_auc_conditional_secondary"]
+            ),
             "n_samples": int(m2.sum()),
             "n_excluded_potential_fit": int((~m2).sum()),
         },

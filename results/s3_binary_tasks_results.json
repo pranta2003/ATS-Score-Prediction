@@ -72,13 +72,21 @@
         "wider_cluster": "jd_id"
       },
       "roc_auc": {
+        "mean": 0.6931,
+        "ci95": [
+          0.6528,
+          0.7333
+        ],
+        "width": 0.0805,
+        "wider_cluster": "jd_id"
+      },
+      "roc_auc_conditional_secondary": {
         "mean": 0.7117,
         "ci95": [
           0.6722,
           0.7511
         ],
-        "width": 0.0789,
-        "wider_cluster": "jd_id"
+        "width": 0.0789
       },
       "n_samples": 2678,
       "n_excluded_potential_fit": 932
@@ -253,10 +261,10 @@
         ]
       },
       "delta_roc_auc": {
-        "mean": 0.2117,
+        "mean": 0.1931,
         "ci95": [
-          0.1831,
-          0.2401
+          0.1644,
+          0.2205
         ]
       }
     },
@@ -303,10 +311,10 @@
         ]
       },
       "delta_roc_auc": {
-        "mean": 0.2117,
+        "mean": 0.1931,
         "ci95": [
-          0.1722,
-          0.2511
+          0.1528,
+          0.2333
         ]
       }
     },
@@ -389,6 +397,14 @@
           "width": 0.0394
         },
         "roc_auc": {
+          "mean": 0.6931,
+          "ci95": [
+            0.6737,
+            0.7123
+          ],
+          "width": 0.0386
+        },
+        "roc_auc_conditional_secondary": {
           "mean": 0.7117,
           "ci95": [
             0.6915,
@@ -496,6 +512,14 @@
           "width": 0.0482
         },
         "roc_auc": {
+          "mean": 0.6931,
+          "ci95": [
+            0.6644,
+            0.7205
+          ],
+          "width": 0.056
+        },
+        "roc_auc_conditional_secondary": {
           "mean": 0.7117,
           "ci95": [
             0.6831,
@@ -603,6 +627,14 @@
           "width": 0.0906
         },
         "roc_auc": {
+          "mean": 0.6931,
+          "ci95": [
+            0.6528,
+            0.7333
+          ],
+          "width": 0.0805
+        },
+        "roc_auc_conditional_secondary": {
           "mean": 0.7117,
           "ci95": [
             0.6722,
