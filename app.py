@@ -194,20 +194,30 @@ def predict_ats(resume: str, job_description: str):
     return round(res["expected_fit_index"], 1), res["verdict"], report
 
 
+_APP_EXPORT_FILES: set[Path] = set()
+
+
 def cleanup_gradio_cache(max_age_seconds: int = 600) -> int:
-    """Delete temporary uploaded/export files older than max_age_seconds from GRADIO_TEMP_DIR."""
+    """Delete ONLY export JSON files created by this app older than max_age_seconds.
+
+    Never deletes the GRADIO_TEMP_DIR root, subdirectories, or Gradio's own upload cache
+    (Gradio manages its own upload cache via gr.Blocks(delete_cache=(300, 300))).
+    """
     cache_dir = Path(os.environ.get("GRADIO_TEMP_DIR", str(_DEFAULT_TEMP_DIR)))
     if not cache_dir.exists():
         return 0
     cutoff = time.time() - max_age_seconds
     removed = 0
-    for p in sorted(cache_dir.rglob("*"), reverse=True):
+    candidates = set(_APP_EXPORT_FILES) | set(cache_dir.glob("ats_export_*.json"))
+    for p in list(candidates):
         try:
-            if p.is_file() and p.stat().st_mtime < cutoff:
+            if not p.exists():
+                _APP_EXPORT_FILES.discard(p)
+                continue
+            if p.is_file() and p.name.startswith("ats_export_") and p.stat().st_mtime < cutoff:
                 p.unlink(missing_ok=True)
+                _APP_EXPORT_FILES.discard(p)
                 removed += 1
-            elif p.is_dir() and not any(p.iterdir()):
-                p.rmdir()
         except OSError:
             pass
     return removed
@@ -227,7 +237,7 @@ def run_ui_analysis(
             if status["error"] is not None
             else "Model is still loading in the background. Please wait ~15-30 seconds and retry."
         )
-        return _render_error_card(msg), "", "", "", None
+        return _render_error_card(msg), "", "", "", gr.File(value=None, visible=False)
 
     try:
         if cv_file is not None:
@@ -252,7 +262,7 @@ def run_ui_analysis(
             )
             result["export_json"]["warnings"] = result["warnings"]
     except (ParseError, ValueError, RuntimeError) as exc:
-        return _render_error_card(str(exc)), "", "", "", None
+        return _render_error_card(str(exc)), "", "", "", gr.File(value=None, visible=False)
 
     prob_html = _render_probability_bars(result)
     meta_html = _render_metadata_and_skills(result)
@@ -266,15 +276,16 @@ def run_ui_analysis(
     )
     json.dump(result["export_json"], tmp, indent=2)
     tmp.close()
+    _APP_EXPORT_FILES.add(Path(tmp.name))
 
-    return prob_html, meta_html, sec_html, read_html, tmp.name
+    return prob_html, meta_html, sec_html, read_html, gr.File(value=tmp.name, visible=True)
 
 
 def load_synthetic_sample(sample_name: str):
     sample = SYNTHETIC_SAMPLES.get(sample_name)
     if not sample:
-        return "", "", gr.Tabs(selected="paste")
-    return sample["resume"], sample["jd"], gr.Tabs(selected="paste")
+        return "", "", gr.Tabs(selected="paste"), ""
+    return sample["resume"], sample["jd"], gr.Tabs(selected="paste"), ""
 
 
 CUSTOM_CSS = """
@@ -299,6 +310,14 @@ CUSTOM_CSS = """
 }
 .dark .tab-nav button.selected, body.dark .tab-nav button.selected {
   color: #fdba74 !important;
+}
+.or, .wrap .or, .upload-container .or, [data-testid="file-upload"] .or {
+  color: #334155 !important;
+  opacity: 1 !important;
+}
+.dark .or, body.dark .or, .dark .wrap .or, body.dark .wrap .or {
+  color: #cbd5e1 !important;
+  opacity: 1 !important;
 }
 .ats-shell { max-width: 1120px; margin: 0 auto; }
 .ats-card {
@@ -349,9 +368,12 @@ def _healthz_label() -> str:
 
 
 def _poll_readiness():
-    h = healthz()
-    active = not bool(h["ready"] or h["error"])
-    return _healthz_label(), gr.Timer(active=active)
+    try:
+        h = healthz()
+        active = not bool(h["ready"] or h["error"])
+        return _healthz_label(), gr.Timer(active=active)
+    except Exception as exc:
+        return f"**Model status:** Checking readiness ({exc})", gr.Timer(active=True)
 
 
 def _render_benchmark_markdown() -> str:
@@ -373,7 +395,7 @@ def _render_benchmark_markdown() -> str:
 
 
 def build_interface() -> gr.Blocks:
-    with gr.Blocks(title="ATS Score Prediction — Research Prototype", delete_cache=(600, 600)) as demo:
+    with gr.Blocks(title="ATS Score Prediction — Research Prototype", delete_cache=(300, 300)) as demo:
         with gr.Column(elem_classes=["ats-shell"]):
             gr.Markdown(
                 "# ATS Score Prediction (Research Prototype)\n"
@@ -433,11 +455,12 @@ def build_interface() -> gr.Blocks:
             run_btn = gr.Button("3. Analyze Fit", variant="primary", size="lg")
 
             gr.Markdown("## Results")
+            gr.Markdown("*The same CV in a different file format (PDF vs text) can change the result; PDF text extraction differs.*")
             prob_out = gr.HTML(label="Calibrated Verdict & Probabilities")
             meta_out = gr.HTML(label="Profile & JD Skill Coverage")
             read_out = gr.HTML(label="What the Model Read")
             sec_out = gr.HTML(label="Parsed CV Sections")
-            json_out = gr.File(label="Download result (JSON, without CV text)")
+            json_out = gr.File(label="Download result (JSON, without CV text)", visible=False)
 
             with gr.Accordion("Benchmark Results (C5: 8,000 Pairs, Honest Cold-Entity Splits)", open=False):
                 gr.Markdown(_render_benchmark_markdown())
@@ -445,15 +468,14 @@ def build_interface() -> gr.Blocks:
             gr.Markdown(
                 "---\n"
                 "*Research prototype only. Benchmark labels have undocumented provenance. "
-                "Not for hiring decisions. Server-side: uploaded files and export JSONs are held in temporary storage "
-                "and deleted within 10 minutes; CV text is never written to server logs. "
-                "Browser-side: Gradio's footer \"Runs\" link stores recent inputs and outputs in your browser's localStorage.*"
+                "Not for hiring decisions. Uploaded files and export JSONs are held in temporary storage "
+                "and deleted within 10 minutes; CV text is never written to server logs; browser run history is disabled.*"
             )
 
             for btn, s_label in sample_btns:
                 btn.click(
                     fn=lambda lbl=s_label: load_synthetic_sample(lbl),
-                    outputs=[cv_paste, jd_paste, cv_tabs],
+                    outputs=[cv_paste, jd_paste, cv_tabs, prob_out],
                 )
 
             run_btn.click(
@@ -475,4 +497,5 @@ if __name__ == "__main__":
         server_name="0.0.0.0",
         server_port=port,
         css=CUSTOM_CSS,
+        run_history=False,
     )

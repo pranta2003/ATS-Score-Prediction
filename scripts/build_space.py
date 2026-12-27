@@ -25,6 +25,7 @@ FILES_TO_COPY = [
 SPACE_REQUIREMENTS = """numpy==2.5.1
 joblib==1.5.3
 gradio==6.26.0
+starlette==1.11.2
 sentence-transformers==6.0.0
 transformers==5.16.1
 scikit-learn==1.9.0

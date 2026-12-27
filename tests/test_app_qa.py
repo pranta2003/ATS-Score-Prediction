@@ -101,7 +101,55 @@ def test_run_ui_analysis_error_clears_all_panels(monkeypatch, tmp_path):
     assert "Analysis Error" in err[0]
     assert 'role="alert"' in err[0]
     assert "No text found" in err[0]
-    assert err[1] == "" and err[2] == "" and err[3] == "" and err[4] is None
+    assert err[1] == "" and err[2] == "" and err[3] == ""
+    assert getattr(err[4], "value", None) is None
+
+
+def test_cleanup_does_not_delete_gradio_internals(monkeypatch, tmp_path):
+    import os
+    import time
+
+    monkeypatch.setenv("GRADIO_TEMP_DIR", str(tmp_path))
+    app._APP_EXPORT_FILES.clear()
+
+    gradio_sub = tmp_path / "gradio_upload_hash"
+    gradio_sub.mkdir()
+    gradio_internal = gradio_sub / "uploaded.pdf"
+    gradio_internal.write_text("gradio-managed", encoding="utf-8")
+
+    old_export = tmp_path / "ats_export_old.json"
+    old_export.write_text("{}", encoding="utf-8")
+    old_time = time.time() - 700
+    os.utime(old_export, (old_time, old_time))
+    os.utime(gradio_internal, (old_time, old_time))
+
+    removed = app.cleanup_gradio_cache(max_age_seconds=600)
+    assert removed == 1
+    assert not old_export.exists()
+    assert gradio_sub.exists()
+    assert gradio_internal.exists()
+
+
+def test_poll_readiness_never_raises_and_stops_when_ready(monkeypatch):
+    def _boom():
+        raise RuntimeError("transient error")
+
+    monkeypatch.setattr(app, "healthz", _boom)
+    lbl, timer = app._poll_readiness()
+    assert "Checking readiness" in lbl
+    assert timer.active is True
+
+    monkeypatch.setattr(app, "healthz", lambda: {"ready": True, "error": None})
+    lbl2, timer2 = app._poll_readiness()
+    assert "Ready" in lbl2
+    assert timer2.active is False
+
+
+def test_sample_click_clears_error_and_switches_tab():
+    sample_name = next(iter(app.SYNTHETIC_SAMPLES.keys()))
+    res_txt, jd_txt, tabs_upd, prob_clear = app.load_synthetic_sample(sample_name)
+    assert len(res_txt) > 20 and len(jd_txt) > 20
+    assert prob_clear == ""
 
 
 def test_accessibility_heading_hierarchy_and_focus_css():
@@ -141,12 +189,12 @@ def test_gradio_cache_cleanup(monkeypatch, tmp_path):
     import time
 
     monkeypatch.setenv("GRADIO_TEMP_DIR", str(tmp_path))
-    old_f = tmp_path / "old_export.json"
+    old_f = tmp_path / "ats_export_old_test.json"
     old_f.write_text("{}", encoding="utf-8")
     old_time = time.time() - 700
     os.utime(old_f, (old_time, old_time))
 
-    fresh_f = tmp_path / "fresh_export.json"
+    fresh_f = tmp_path / "ats_export_fresh_test.json"
     fresh_f.write_text("{}", encoding="utf-8")
 
     removed = app.cleanup_gradio_cache(max_age_seconds=600)
