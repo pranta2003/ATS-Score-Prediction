@@ -59,6 +59,13 @@
           ]
         },
         "roc_auc": {
+          "mean": 0.8949,
+          "ci95": [
+            0.877,
+            0.9114
+          ]
+        },
+        "roc_auc_conditional_secondary": {
           "mean": 0.8965,
           "ci95": [
             0.8778,
@@ -133,27 +140,34 @@
       },
       "task2_good_vs_nofit": {
         "accuracy": {
-          "mean": 0.7703,
+          "mean": 0.7702,
           "ci95": [
-            0.7518,
-            0.7855
+            0.7516,
+            0.7854
           ]
         },
         "balanced_accuracy": {
-          "mean": 0.7656,
+          "mean": 0.7655,
           "ci95": [
-            0.7429,
-            0.7847
+            0.7426,
+            0.7846
           ]
         },
         "macro_f1": {
-          "mean": 0.7524,
+          "mean": 0.7522,
           "ci95": [
             0.7299,
-            0.77
+            0.7697
           ]
         },
         "roc_auc": {
+          "mean": 0.8488,
+          "ci95": [
+            0.8257,
+            0.8682
+          ]
+        },
+        "roc_auc_conditional_secondary": {
           "mean": 0.8503,
           "ci95": [
             0.8261,
@@ -255,6 +269,13 @@
             0.5
           ]
         },
+        "roc_auc_conditional_secondary": {
+          "mean": 0.5,
+          "ci95": [
+            0.5,
+            0.5
+          ]
+        },
         "n_samples": 6000,
         "n_excluded_potential_fit": 2000
       },
@@ -309,17 +330,17 @@
       },
       "task2_good_vs_nofit": {
         "delta_accuracy": {
-          "mean": 0.0427,
+          "mean": 0.0428,
           "ci95": [
             0.0294,
-            0.0559
+            0.0561
           ]
         },
         "delta_roc_auc": {
           "mean": 0.0461,
           "ci95": [
-            0.0349,
-            0.0581
+            0.0353,
+            0.0574
           ]
         }
       },
@@ -397,6 +418,13 @@
           ]
         },
         "roc_auc": {
+          "mean": 0.757,
+          "ci95": [
+            0.7207,
+            0.7911
+          ]
+        },
+        "roc_auc_conditional_secondary": {
           "mean": 0.7774,
           "ci95": [
             0.7428,
@@ -471,27 +499,34 @@
       },
       "task2_good_vs_nofit": {
         "accuracy": {
-          "mean": 0.6638,
+          "mean": 0.6607,
           "ci95": [
-            0.6363,
-            0.6944
+            0.6333,
+            0.6913
           ]
         },
         "balanced_accuracy": {
-          "mean": 0.6021,
+          "mean": 0.6008,
           "ci95": [
-            0.5679,
-            0.6344
+            0.5673,
+            0.6333
           ]
         },
         "macro_f1": {
-          "mean": 0.605,
+          "mean": 0.6034,
           "ci95": [
-            0.5687,
-            0.6376
+            0.5686,
+            0.636
           ]
         },
         "roc_auc": {
+          "mean": 0.6589,
+          "ci95": [
+            0.6112,
+            0.7022
+          ]
+        },
+        "roc_auc_conditional_secondary": {
           "mean": 0.6664,
           "ci95": [
             0.6168,
@@ -593,6 +628,13 @@
             0.5
           ]
         },
+        "roc_auc_conditional_secondary": {
+          "mean": 0.5,
+          "ci95": [
+            0.5,
+            0.5
+          ]
+        },
         "n_samples": 6000,
         "n_excluded_potential_fit": 2000
       },
@@ -647,17 +689,17 @@
       },
       "task2_good_vs_nofit": {
         "delta_accuracy": {
-          "mean": 0.0567,
+          "mean": 0.0598,
           "ci95": [
-            0.0202,
-            0.0938
+            0.0234,
+            0.0963
           ]
         },
         "delta_roc_auc": {
-          "mean": 0.111,
+          "mean": 0.0981,
           "ci95": [
-            0.0591,
-            0.1613
+            0.0426,
+            0.1502
           ]
         }
       },
