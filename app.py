@@ -56,6 +56,16 @@ def _render_probability_bars(result: dict[str, Any]) -> str:
             f'  <div class="ats-bar-track"><div class="ats-bar-fill" style="width:{pct}%;background:{color};"></div></div>'
             f"</div>"
         )
+    sorted_probs = sorted((float(probs.get(lbl, 0.0)) for lbl in ("Good Fit", "Potential Fit", "No Fit")), reverse=True)
+    is_close_call = (sorted_probs[0] - sorted_probs[1]) < 0.05 or sorted_probs[0] < 0.45
+    close_call_html = (
+        '<div class="ats-warn-box" style="margin:6px 0 8px 0;">'
+        "<strong>Close call: the model is not confident; treat this as undecided</strong>"
+        "</div>"
+        if is_close_call
+        else ""
+    )
+
     warnings_html = ""
     if result.get("warnings"):
         items = "".join(f"<li>{html.escape(w)}</li>" for w in result["warnings"])
@@ -66,6 +76,7 @@ def _render_probability_bars(result: dict[str, Any]) -> str:
         f'  <div class="ats-verdict-row">'
         f'    <span class="ats-verdict-badge" style="background:{colors.get(result["verdict"], "#334155")};">{verdict}</span>'
         f"  </div>"
+        f'  {close_call_html}'
         f'  <p class="ats-muted">Probabilities are temperature-calibrated (T={temp:.2f}) for <strong>NEW job descriptions</strong> (S2 Cold-JD).</p>'
         f'  {"".join(bars_html)}'
         f'  <p class="ats-fit-index ats-muted" style="margin-top:10px;">Expected-fit index (0 = No Fit, 50 = Potential, 100 = Good): '

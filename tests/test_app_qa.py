@@ -202,3 +202,47 @@ def test_gradio_cache_cleanup(monkeypatch, tmp_path):
     assert not old_f.exists()
     assert fresh_f.exists()
 
+
+def test_close_call_note_sample2_and_thresholds():
+    # Sample 2 actual calibrated probabilities: No Fit 42.2% vs Potential Fit 41.8%
+    sample2_res = {
+        "verdict": "No Fit",
+        "temperature": 1.89,
+        "expected_fit_index": 36.9,
+        "probabilities": {"Good Fit": 0.161, "Potential Fit": 0.418, "No Fit": 0.422},
+        "warnings": [],
+    }
+    html_s2 = app._render_probability_bars(sample2_res)
+    assert "Close call: the model is not confident; treat this as undecided" in html_s2
+
+    # Gap < 0.05 even if top >= 0.45
+    gap_res = {
+        "verdict": "Potential Fit",
+        "temperature": 1.89,
+        "expected_fit_index": 49.0,
+        "probabilities": {"Good Fit": 0.06, "Potential Fit": 0.49, "No Fit": 0.45},
+        "warnings": [],
+    }
+    assert "Close call: the model is not confident; treat this as undecided" in app._render_probability_bars(gap_res)
+
+    # Top < 0.45 even if gap >= 0.05
+    low_top_res = {
+        "verdict": "No Fit",
+        "temperature": 1.89,
+        "expected_fit_index": 40.0,
+        "probabilities": {"Good Fit": 0.25, "Potential Fit": 0.33, "No Fit": 0.42},
+        "warnings": [],
+    }
+    assert "Close call: the model is not confident; treat this as undecided" in app._render_probability_bars(low_top_res)
+
+    # Confident Sample 1 (49.5% vs 34.2%): no close-call note
+    sample1_res = {
+        "verdict": "Potential Fit",
+        "temperature": 1.89,
+        "expected_fit_index": 41.0,
+        "probabilities": {"Good Fit": 0.163, "Potential Fit": 0.495, "No Fit": 0.342},
+        "warnings": [],
+    }
+    assert "Close call: the model is not confident; treat this as undecided" not in app._render_probability_bars(sample1_res)
+
+
