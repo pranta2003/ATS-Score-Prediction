@@ -27,7 +27,7 @@
 | `B01_paste_vs_txt` | 200 random C5 pairs (seed 42) | Exact consistency across routes | Before fix: max diff `0.0311` at index `79` (non-idempotent soft-hyphen strip); fixed in `92ba1d0` (`normalize_extracted_text` now idempotent, diff `0.0000`) | **PASS** (fixed) | Medium -> Fixed |
 | `B02_paste_vs_docx` | 200 random C5 pairs (seed 42) | Exact consistency across routes | Before fix: max diff `0.0311` (same index `79` cause); fixed in `92ba1d0` (diff `0.0000`) | **PASS** (fixed) | Medium -> Fixed |
 | `B03_paste_vs_pdf` | 30 random C5 pairs (seed 42) | Report PDF extraction variance | **1 / 30 (3.33%)** changed predicted class; max prob diff `0.2604`, mean `0.0251` (PDF wrap/encoding diffs; noted in UI under Results) | **KNOWN LIMITATION** | Low (disclosed) |
-| `B04_app_vs_training` | 200 random C5 pairs vs raw features | Parity with training pipeline | Max diff `0.0345` (whitespace normalization), class agreement `200/200 (100.0%)` | **PASS** | — |
+| `B04_app_vs_training` | 200 random C5 pairs (`df.sample(200, random_state=42)`) vs cached training features | Parity with training pipeline | **Train/serve skew (`normalize_extracted_text` soft-hyphen join):** `2 / 200` pairs affected (sample idx `148` / C5 row `6800`: max cal prob diff `0.1051`, raw `0.1206`, feat diff `1.74e-02`; idx `138` / row `3263`: cal `0.0566`); `198 / 200` pairs diff `0.0000` (feat `<=6.71e-08`); predicted class agreement **`200/200 (100.0%)`** (`0` class changes). Pre-`92ba1d0` log showed `0.0345`. | **FINDING** | Low (train/serve skew; 0/200 class flips) |
 | `C01_determinism` | Identical input run twice | Exact identical probabilities | `0.0000` max diff (`True`) | **PASS** | — |
 | `C02_jd_swap_50` | 50 C5 pairs vs unrelated nursing JD | Mean `P(Good)` drops | Mean `P(Good)` dropped `0.2510 -> 0.1492` (`-0.1018`) | **PASS** | — |
 | `C03_keyword_stuffing` | Retail CV + `"python " * 50` | Skills deduplicated; probs reported | Before: `No Fit` (`0.5690 / 0.3484 / 0.0826`); After: `No Fit` (`0.6115 / 0.3004 / 0.0881`) | **PASS** | — |
@@ -61,15 +61,30 @@
 
 ---
 
-## 3. B01/B02 Diff Investigation (Root Cause & Fix)
+## 3. B01/B02 & B04 Diff Investigation (Root Cause)
 
+### 3.1 B01/B02 Idempotency Fix (`92ba1d0`)
 - **Pair index `79`** (200-pair seed 42 sample) produced max probability diff `0.0311` between paste and TXT/DOCX upload before `92ba1d0`.
 - **Character-level diff:** Pass 1 (`validate_and_extract_text`) stripped trailing whitespace after `-` on `"VLCT for IC Testing- \nATE"`, producing `"VLCT for IC Testing-\nATE"`; Pass 2 (`analyze`) then matched `([A-Za-z])-\n([A-Za-z])` and merged it into `"TestingATE"`.
 - **Fix (`92ba1d0`):** Reordered `normalize_extracted_text` to strip horizontal whitespace per line *before* joining soft hyphens, making normalization strictly idempotent (`n1 == n2`, regression test `test_normalize_extracted_text_is_idempotent`).
+
+### 3.2 B04 Train/Serve Skew Audit (Why Parity Test Shows `8.01e-08` While B04 Shows `0.0345` / `0.1051`)
+- **Input difference between tests:**
+  - `tests/test_feature_parity.py` (50 pairs, max feature diff `8.01e-08`) passes **raw** C5 `resume_text` and `jd_text` from `C5FitOriginalAdapter.load()` (`.str.strip()` only; `src/ats/adapters/base.py:normalize_text()` is used only inside `compute_sha1()` for ID hashing, never on text embedded by `src/ats/embeddings.py:build_and_cache_document_embeddings`) directly to `extract_serving_features()`, **bypassing `analyze()` and `normalize_extracted_text()`**.
+  - QA B04 runs pairs through `src/ats/serving/pipeline.py:analyze()`, which applies `src/ats/serving/parse.py:normalize_extracted_text()` before embedding.
+- **Root cause (train/serve skew):** Pure whitespace collapsing does not change MiniLM WordPiece tokenization, but `normalize_extracted_text()` runs `re.sub(r"([A-Za-z])-\n([A-Za-z])", r"\1\2", cleaned)` after stripping per-line horizontal whitespace. This deletes hyphens followed by a newline and concatenates adjacent words even when the hyphen is a dash before an indented acronym.
+- **Exact character-level diff on largest-difference pairs (`df.sample(200, random_state=42)`):**
+  - Affected pairs: **`2 / 200`** (same resume): sample index **`148`** (C5 row `6800`, max calibrated prob diff **`0.105118`**, raw `0.120630`, feature diff `1.737461e-02`, class `0 -> 0`) and sample index **`138`** (C5 row `3263`, max calibrated prob diff **`0.056634`**, raw `0.061428`, feature diff `1.737461e-02`, class `1 -> 1`). All other `198 / 200` pairs have feature diff `<= 6.71e-08` and calibrated prob diff `0.000000`.
+  - Character diff (Resume text, within first 256 WordPiece tokens): `raw[460:465] = '-\n   '` -> `norm[457:457] = ''` (`' VLCT for IC Testing-\n   ATE\n   Programming L'` -> `' VLCT for IC TestingATE\nProgramming Lang'`).
+  - Across all 8,000 C5 pairs, **7 / 643 resumes** and **0 / 351 JDs** (**93 / 8,000 pairs = 1.16%**) change first-256 WordPiece tokens under `normalize_extracted_text()`.
+  - Measured class-flip impact over the 200 pairs: **`0 / 200` predicted class changes (`100.0%` agreement)**.
+  - Why pre-`92ba1d0` log (`docs/qa_logs/qa_results.json`) recorded `0.0345`: before `92ba1d0`, Pass 1 did not strip horizontal spaces before the soft-hyphen regex, so `'Testing-\n   ATE'` was not merged on Pass 1; reordering in `92ba1d0` fixed B01/B02 idempotency but merged `'Testing-\n   ATE'` on Pass 1, increasing the 200-pair train/serve diff from `0.0345` to `0.1051`.
+- **Proposed fix (not applied; model unchanged):** Apply soft-hyphen joining only inside PDF extraction (`_extract_pdf_text`) — or restrict it to lowercase word-wrap continuations `([a-z])-\n([a-z])` without stripping intervening indent spaces first — so pasted/TXT text matches the training embedding pipeline (`0.0000` prob diff) while remaining idempotent.
 
 ---
 
 ## 4. Remaining Issues
 
 - **B03 (Known Limitation, Disclosed):** PDF text extraction differs from raw plain text (`1 / 30` pairs changed predicted class, max prob diff `0.2604`); disclosed in the UI under `Results`.
+- **B04 (Finding — Low Train/Serve Skew):** `normalize_extracted_text()` soft-hyphen joining alters first-256 WordPiece tokens on `7 / 643` C5 resumes (`2 / 200` sampled pairs, max cal prob diff `0.1051`, `0 / 200` class changes); see Section 3.2 for proposed non-invasive fix.
 - **System Python `starlette 0.41.3` mismatch:** Running `app.py` with system Python instead of `.venv_app` (`scripts/run_app_local.bat`) triggers Gradio 6.26.0 `HTTP_422_UNPROCESSABLE_CONTENT` 500 errors; mitigated by pinning `starlette==1.11.2` in `requirements-space.txt` and launching via `.venv_app`.
