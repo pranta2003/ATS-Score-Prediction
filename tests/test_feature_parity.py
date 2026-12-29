@@ -17,6 +17,10 @@ from app import extract_serving_features
 
 @pytest.mark.heavy
 def test_t2_feature_parity_50_pairs():
+    import transformers
+    # Pre-resolve lazy attribute before datasets._dill inspects sys.modules["transformers"]
+    _ = transformers.PreTrainedTokenizerBase
+
     adapter = get_adapter("c5")
     df = adapter.load()
     

@@ -1,3 +1,5 @@
+> **Amendments:** Post-registration changes to Task 2 primary score and S3 bootstrap clustering are logged in [`docs/PREREG_AMENDMENTS.md`](PREREG_AMENDMENTS.md).
+
 # Pre-Registration: S3 Double-Cold Binary & 3-Class Evaluation on C5
 
 **Date:** 2026-12-26  

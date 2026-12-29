@@ -56,3 +56,11 @@ git push
 1. Wait for the Space status on Hugging Face to move from **Building** to **Running**.
 2. Test **both** built-in synthetic samples and **one real CV** while the Space is still Private.
 3. Only after verifying behavior and latency, decide whether to switch the Space visibility to **Public** in **Settings**.
+
+---
+
+## Privacy & Data Handling
+
+- Uploaded CV/JD files are held in a dedicated temporary directory (`GRADIO_TEMP_DIR`) and automatically deleted within 10 minutes via Gradio's `delete_cache=(300, 300)` setting; JSON export files are removed by the app's export-only cleanup after 10 minutes.
+- Browser run history is disabled (`run_history=False` in `launch()`), so the `"Runs"` footer link is hidden and inputs/outputs are not saved in browser `localStorage`.
+- Resume and job description text is never written to server logs.

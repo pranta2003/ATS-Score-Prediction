@@ -1,0 +1,6 @@
+#!/bin/sh
+# Pre-push gate: abort git push unless fast unit tests pass on the exact working tree.
+set -e
+echo "[pre-push] Running pytest -m \"not heavy\" -q ..."
+pytest -m "not heavy" -q
+echo "[pre-push] All fast tests passed. Proceeding with push."
