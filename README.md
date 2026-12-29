@@ -6,6 +6,7 @@ An empirical audit and calibrated 3-class resume–job-description fit prototype
 
 - **Split Leakage Inflation (`results/leakage_comparison_results.json`):** On identical features and model, random pair splitting reaches **73.16%** accuracy vs **66.16%** under S1 Cold-Resume (paired gap **+7.00 pp** [5.48, 8.58 pp]) and **56.20%** under S2 Cold-JD (paired gap **+16.96 pp** [14.58, 19.44 pp]).
 - **JD Base-Rate Effect (`reports/j1_sweep_results.json`):** Under S1 Cold-Resume, a JD marginal-prior baseline alone achieves **60.21%** [57.99%, 62.46%] accuracy (vs 50.00% majority), showing that repeated job descriptions carry strong label base rates that disappear on unseen JDs (S2/S3).
+- **Double-Cold 3-Class Ceiling (`reports/j1_sweep_results.json`, `results/s3_binary_tasks_results.json`):** Under S3 Double-Cold, 3-class accuracy (**51.15%** J1 mean; **51.11%** [48.38%, 54.14%] pooled) is not distinguishable from the **49.31%** majority baseline (paired $\Delta$Acc **+1.80 pp** [-0.30, 3.91 pp], 95% CI includes zero).
 - **Double-Cold Binary Fit Signal (`results/s3_binary_tasks_results.json`):** Under S3 Double-Cold (20 seeds pooled), collapsing to Fit-vs-No-Fit reaches **61.77%** [59.34%, 64.38%] accuracy vs **49.31%** majority (paired $\Delta$Acc **+12.47 pp** [8.98, 16.02 pp], ROC-AUC **0.7003** [0.6711, 0.7323]).
 
 ---
@@ -22,7 +23,7 @@ An empirical audit and calibrated 3-class resume–job-description fit prototype
 
 ## Pre-Registered Binary Results (`results/binary_tasks_results.json`, `results/s3_binary_tasks_results.json`)
 
-Primary score: `P(Good Fit)` for Good-vs-No-Fit (`Potential Fit` excluded) and `P(Potential Fit) + P(Good Fit)` for Fit-vs-No-Fit. Conditional-normalized `P(Good)/(P(No)+P(Good))` is shown as secondary (`Cond-Norm`).
+Primary score: `P(Good Fit)` for Good-vs-No-Fit (`Potential Fit` excluded) and `P(Potential Fit) + P(Good Fit)` for Fit-vs-No-Fit. Conditional-normalized `P(Good)/(P(No)+P(Good))` is shown as secondary (`Cond-Norm`). Post-registration amendments are documented in [`docs/PREREG_AMENDMENTS.md`](docs/PREREG_AMENDMENTS.md).
 
 | Scenario | Good vs No Fit Acc (95% CI) | Good vs No Fit Primary AUC (95% CI) | Cond-Norm AUC (sec) | Fit vs No Fit Acc (95% CI) | Fit vs No Fit AUC (95% CI) | Baseline Reference |
 |---|---|---|---|---|---|---|
@@ -39,6 +40,7 @@ Primary score: `P(Good Fit)` for Good-vs-No-Fit (`Potential Fit` excluded) and `
 - **Not validated on uploaded CVs:** Uploaded PDF/DOCX layouts differ from the benchmark's plain text; two-column PDFs and extraction differences can change predictions.
 - **No demographic fairness audit:** No formal disparate-impact or subgroup fairness audit has been conducted across protected attributes.
 - **Close-call predictions:** When the top two class probabilities differ by less than `0.05` or the top probability is below `0.45`, the app displays: *"Close call: the model is not confident; treat this as undecided."*
+- **Model configuration difference ([`docs/MODEL_CONFIGS.md`](docs/MODEL_CONFIGS.md)):** The served model uses LightGBM `n_estimators=300, max_depth=6` (Config B) rather than the canonical J1 sweep's `n_estimators=200, max_depth=5` (Config A); across committed result files, the largest observed accuracy difference between configurations is **+0.75 pp** on S2 (55.45% vs 56.20%; S1 66.03% vs 66.57% ablation / 66.50% OOF; Macro-F1 largest diff **+1.86 pp** on S2).
 
 ---
 

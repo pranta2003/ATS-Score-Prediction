@@ -49,6 +49,13 @@ This file compiles every quantitative claim and metric reported across `docs/PAP
 - Binary Good vs No-Fit AUC: 0.4807
 - Within-JD Ranking AUC: 0.5045
 - Behavioral checks passing: Determinism=True, Tailoring=True, Keyword Stuffing Cap=True, JD Swap Sensitivity=True
+- **Post-Hoc Cleaned-Vocabulary Coverage Control (S2 Within-JD Ranking from saved OOF predictions `results/c5_lightgbm_oof_predictions.parquet` & `cache/s2_resume_only_oof_probs_cac23ebfee4b.npy`, 1,000 JD-bootstrap resamples, `seed=42`, 137 eligible JDs matching `results/missing_statistics.json`)**:
+  - JD-relative cleaned-vocabulary coverage AUC: `0.6942` `[0.6617, 0.7280]` (136 JDs with >=1 extracted JD skill: `0.6957` `[0.6625, 0.7296]`)
+  - Plain resume skill count AUC: `0.5917` `[0.5558, 0.6274]`; Resume word count AUC: `0.4267` `[0.3894, 0.4657]`
+  - Resume-only LightGBM AUC (S2 saved OOF): `0.6662` `[0.6265, 0.7071]`; Full T2 Dense LightGBM AUC (S2 saved OOF): `0.7524` `[0.7162, 0.7879]`
+  - Paired `(coverage - plain skill count)`: `+0.1026` `[+0.0586, +0.1506]` (excludes 0)
+  - Paired `(coverage - resume-only LightGBM)`: `+0.0280` `[-0.0258, +0.0815]` (includes 0; 136-JD subset: `+0.0300` `[-0.0244, +0.0814]`, includes 0)
+  - Paired `(coverage - full T2 Dense LightGBM)`: `-0.0582` `[-0.0998, -0.0195]` (excludes 0; 136-JD subset: `-0.0563` `[-0.0961, -0.0159]`, excludes 0)
 
 ## 6. Truncation and Latency Characteristics
 - Text truncation threshold: `SentenceTransformer.encode(text)` encodes up to the first 256 WordPiece tokens per document (no chunk-pooling); both bi-encoder (~256 + 256) and cross-encoder (512 pair) see roughly the first 500 tokens.
@@ -60,8 +67,14 @@ This file compiles every quantitative claim and metric reported across `docs/PAP
 - End-to-end Serving Latency (~1870 words): ~933 ms average (range: 390.86 ms - 1620.04 ms on laptop CPU).
 
 ## 7. Binary Task Reformulations & 3-Class Comparison (Pre-Registered)
-- Pre-registration: `docs/PREREG_BINARY.md` & `docs/PREREG_BINARY_S3.md`; Sources: `results/binary_tasks_results.json` (S1/S2 OOF `n=8,000`), `results/s3_binary_tasks_results.json` (S3 20-seed Kaggle CPU predictions `results/s3_predictions.parquet`, `n=3,610`; Phase 13 Steps 1–3 NOT RUN by user decision)
+- Pre-registration: `docs/PREREG_BINARY.md`, `docs/PREREG_BINARY_S3.md`, and `docs/PREREG_AMENDMENTS.md`; Config tags (`docs/MODEL_CONFIGS.md`): S1/S2 OOF uses **Config B** (`300/6`, `results/binary_tasks_results.json`, `n=8,000`), S3 uses **Config A** (`200/5`, `results/s3_binary_tasks_results.json`, `results/s3_predictions.parquet`, `n=3,610`; Phase 13 Steps 1–3 NOT RUN by user decision).
 - Primary binary score: `P(Good Fit)` for `task2_good_vs_nofit` and `P(Potential Fit) + P(Good Fit)` for `task3_fit_vs_nofit`; conditional-normalized `P(Good)/(P(No)+P(Good))` is reported as secondary (`Cond-Norm AUC`).
+
+| Scenario | Config Tag | Source Artifact | Scope |
+|---|---|---|---|
+| **S1 / S2** | **B** (`300/6`) | `results/binary_tasks_results.json` | 5-fold OOF (`n=8,000`) |
+| **S3** | **A** (`200/5`) | `results/s3_binary_tasks_results.json` | 20-seed pooled (`n=3,610`) |
+
 - **S1 (Cold Resume, cluster-bootstrap by `resume_id`)**:
   - `task1_3class` (`n=8,000`): LightGBM Acc = `0.6650` [0.6435, 0.6860], BalAcc = `0.6342` [0.6079, 0.6580], Macro-F1 = `0.6385` [0.6130, 0.6627], Primary ROC-AUC = `0.8351` [0.8170, 0.8526] | JD-Prior Acc = `0.6006` [0.5774, 0.6230], BalAcc = `0.5833`, Macro-F1 = `0.5770`, Primary ROC-AUC = `0.7778` | Paired `(Model - JD-Prior)`: $\Delta$Acc = `+0.0644` [0.0493, 0.0792], $\Delta$AUC = `+0.0573` [0.0433, 0.0725] | Majority Acc = `0.5000`
   - `task2_good_vs_nofit` (`n=6,000`, 2,000 `Potential Fit` excluded): LightGBM Acc = `0.8130` [0.7939, 0.8319], BalAcc = `0.7899` [0.7680, 0.8116], Macro-F1 = `0.7897` [0.7681, 0.8112], Primary ROC-AUC = `0.8949` [0.8770, 0.9114], Cond-Norm AUC (sec) = `0.8965` [0.8778, 0.9138] | JD-Prior Acc = `0.7702` [0.7516, 0.7854], BalAcc = `0.7655`, Macro-F1 = `0.7522`, Primary ROC-AUC = `0.8488` (Cond-Norm sec `0.8503`) | Paired `(Model - JD-Prior)`: $\Delta$Acc = `+0.0428` [0.0294, 0.0561], $\Delta$AUC = `+0.0461` [0.0353, 0.0574] | Majority Acc = `0.6667`
@@ -76,8 +89,17 @@ This file compiles every quantitative claim and metric reported across `docs/PAP
   - `task3_fit_vs_nofit` (`n=3,610`, `Potential + Good` merged): LightGBM Acc = `0.6177` [0.5934, 0.6438] (`resume_id` [0.5941, 0.6402]), BalAcc = `0.6195` [0.5965, 0.6454], Macro-F1 = `0.6120` [0.5864, 0.6385], Primary ROC-AUC = `0.7003` [0.6711, 0.7323] | Paired `(Model - Majority)`: $\Delta$Acc = `+0.1247` [0.0898, 0.1602], $\Delta$AUC = `+0.2003` [0.1711, 0.2323] | Majority Acc = `0.4931`
 
 ## 8. S1 / S2 3-Class Reconciliation (Canonical J1 vs Other Runs)
-- **J1 Benchmark Sweep (Canonical)**: `reports/j1_sweep_results.json` — 5-fold GroupKFold (canonical LightGBM), S1: Acc `0.6603`, Macro-F1 `0.6313`, AUC `0.8317`; S2: Acc `0.5545`, Macro-F1 `0.4384`, AUC `0.7267`.
-- **Verification Gate**: `reports/c5_verification_results.json` — 5-fold GroupKFold (seed 42, T2 Dense), S1: Acc `0.6583`, Macro-F1 `0.6310`, AUC `0.8292`; S2: Acc `0.5521`, Macro-F1 `0.4370`, AUC `0.7111`.
-- **Leakage Comparison**: `results/leakage_comparison_results.json` — 5-fold GroupKFold (T2 Dense, seed 42), S1: Acc `0.6616`, Macro-F1 `0.6340`, AUC `0.8307`; S2: Acc `0.5620`, Macro-F1 `0.4570`, AUC `0.7294`.
-- **OOF Binary Run**: `results/binary_tasks_results.json` (`results/c5_lightgbm_oof_predictions.parquet`) — 5-fold GroupKFold (pooled OOF, `n=8,000`), S1: Acc `0.6650`, Macro-F1 `0.6385`, AUC `0.8351`; S2: Acc `0.5559`, Macro-F1 `0.4432`, AUC `0.7180`.
-- Why they differ: **J1 is canonical**; small differences (<1.6 pp Acc) arise from LightGBM hyperparameter/fold-assignment differences and pooled OOF vs fold-mean aggregation.
+- Config tags (see `docs/MODEL_CONFIGS.md`): **A** = `n_estimators=200, max_depth=5, num_leaves=31, learning_rate=0.05` (canonical J1); **B** = `n_estimators=300, max_depth=6, num_leaves=31, learning_rate=0.05` (ablation, leakage, OOF, served model); **V** = `n_estimators=100, default depth/lr` (verification gate).
+
+| Scenario | Sweep | Config Tag | Fold / Seed | Accuracy | Macro-F1 | Macro ROC-AUC | Source Artifact |
+|---|---|---|---|---|---|---|---|
+| **S1** | **J1 (Canonical)** | **A** | 5-fold GKF (`resume_id`, 5 seeds) | `0.6603` | `0.6313` | `0.8317` | `reports/j1_sweep_results.json` |
+| **S1** | Verification Gate | **V** | 5-fold GKF (`resume_id`, seed 42) | `0.6583` | `0.6310` | `0.8292` | `reports/c5_verification_results.json` |
+| **S1** | Leakage Comparison | **B** | 5-fold GKF (`resume_id`, seed 42) | `0.6616` | `0.6340` | `0.8307` | `results/leakage_comparison_results.json` |
+| **S1** | OOF Binary Run | **B** | 5-fold GKF (pooled OOF, `n=8,000`) | `0.6650` | `0.6385` | `0.8351` | `results/binary_tasks_results.json` |
+| **S2** | **J1 (Canonical)** | **A** | 5-fold GKF (`jd_id`, 5 seeds) | `0.5545` | `0.4384` | `0.7267` | `reports/j1_sweep_results.json` |
+| **S2** | Verification Gate | **V** | 5-fold GKF (`jd_id`, seed 42) | `0.5521` | `0.4370` | `0.7111` | `reports/c5_verification_results.json` |
+| **S2** | Leakage Comparison | **B** | 5-fold GKF (`jd_id`, seed 42) | `0.5620` | `0.4570` | `0.7294` | `results/leakage_comparison_results.json` |
+| **S2** | OOF Binary Run | **B** | 5-fold GKF (pooled OOF, `n=8,000`) | `0.5559` | `0.4432` | `0.7180` | `results/binary_tasks_results.json` |
+
+- Why they differ: **J1 (Config A) is canonical**; observed differences between Config A (`200/5`) and Config B (`300/6`) are at most `+0.75 pp` accuracy on S2 (`55.45%` vs `56.20%`) and `+0.55 pp` on S1 (`66.03%` vs `66.58%` ablation / `66.50%` OOF); see `docs/MODEL_CONFIGS.md`.

@@ -1,3 +1,5 @@
+> **Amendments:** Post-registration clarifications and amendments are logged in [`docs/PREREG_AMENDMENTS.md`](PREREG_AMENDMENTS.md).
+
 # Pre-Registration: Binary Reformulations & 3-Class Comparison on C5
 
 **Date:** 2026-12-26  

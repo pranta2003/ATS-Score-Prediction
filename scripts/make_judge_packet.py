@@ -465,46 +465,44 @@ Evaluated across T1 to T5 with 20 seeds under S3 (and 5-fold GroupKFold under S1
 <!-- section:reconciliation -->
 ## 6.2 Unified Protocol & Metric Reconciliation Table
 
-To ensure zero ambiguity across sweeps, the table below compares the 5-seed verification run, 20-seed J1 sweep, 20-seed feature ablation, and OOF evaluations:
+Config tags ([`docs/MODEL_CONFIGS.md`](docs/MODEL_CONFIGS.md)): **A** = `200/5/31/0.05` (J1 canonical), **B** = `300/6/31/0.05` (ablation/leakage/OOF/served), **V** = `100/default` (early verification gate).
 
-| Scenario | Evaluation Scope | Sample Size / Seeds | Model Architecture | Accuracy | Macro ROC-AUC | Binary AUC (Good vs No Fit) | Source Artifact |
-|---|---|---|---|---|---|---|---|
-| **S1: Cold-Resume** | 5-Fold Verification Gate | 5 Folds (8,000 pairs) | LightGBM (T2 Dense) | {rec_s1_verif_acc} | {rec_s1_verif_auc} | {s1_bin_auc} (Fold mean) | `reports/c5_verification_results.json` |
-| | J1 Benchmark Sweep | 5 Folds (8,000 pairs) | LightGBM | {rec_s1_j1_acc} | {rec_s1_j1_auc} | NOT AVAILABLE | `reports/j1_sweep_results.json` |
-| | Feature Ablation Sweep | 5 Folds (8,000 pairs) | LightGBM (T2 Dense) | {rec_s1_t2_acc} | {rec_s1_t2_auc} | NOT AVAILABLE | `reports/c5_feature_ablation_results.json` |
-| | Out-of-Fold Predictions (`c5_lightgbm_oof_predictions.parquet`) | 8,000 pairs concatenated | LightGBM (T2 Dense) | 66.50% | 0.8351 | 0.8949 primary / 0.8965 cond (`missing_stats`: {rec_s1_oof_auc}) | `results/binary_tasks_results.json` |
-| **S2: Cold-JD** | 5-Fold Verification Gate | 5 Folds (8,000 pairs) | LightGBM (T2 Dense) | {rec_s2_verif_acc} | {rec_s2_verif_auc} | {rec_s2_verif_bin_auc} (Fold mean) | `reports/c5_verification_results.json` |
-| | J1 Benchmark Sweep | 5 Folds (8,000 pairs) | LightGBM | {rec_s2_j1_acc} | {rec_s2_j1_auc} | NOT AVAILABLE | `reports/j1_sweep_results.json` |
-| | Feature Ablation Sweep | 5 Folds (8,000 pairs) | LightGBM (T2 Dense) | {rec_s2_t2_acc} | {rec_s2_t2_auc} | NOT AVAILABLE | `reports/c5_feature_ablation_results.json` |
-| | Out-of-Fold Predictions (`c5_lightgbm_oof_predictions.parquet`) | 8,000 pairs concatenated | LightGBM (T2 Dense) | 55.59% | 0.7180 | 0.7570 primary / 0.7774 cond (`missing_stats`: {rec_s2_oof_auc}) | `results/binary_tasks_results.json` |
-| **S3: Double-Cold**| 5-Seed Verification Gate | 5 Independent Seeds | LightGBM (T2 Dense) | {rec_s3_verif_acc} | {rec_s3_verif_auc} | {s3_bin_auc} (Seed mean) | `reports/c5_verification_results.json` |
-| | J1 Benchmark Sweep | 20 Independent Seeds | LightGBM | {rec_s3_j1_acc} | {rec_s3_j1_auc} | NOT AVAILABLE | `reports/j1_sweep_results.json` |
-| | Feature Ablation Sweep | 20 Independent Seeds | LightGBM (T2 Dense) | {rec_s3_t2_acc} | {rec_s3_t2_auc} | NOT AVAILABLE | `reports/c5_feature_ablation_results.json` |
+| Scenario | Evaluation Scope | Config Tag | Sample Size / Seeds | Model | Accuracy | Macro ROC-AUC | Binary AUC (Good vs No Fit) | Source Artifact |
+|---|---|---|---|---|---|---|---|---|
+| **S1: Cold-Resume** | 5-Fold Verification Gate | **V** | 5 Folds (8k) | LightGBM (T2) | {rec_s1_verif_acc} | {rec_s1_verif_auc} | {s1_bin_auc} (Fold mean) | `reports/c5_verification_results.json` |
+| | J1 Benchmark Sweep | **A** | 5 Folds (8k) | LightGBM | {rec_s1_j1_acc} | {rec_s1_j1_auc} | NOT AVAILABLE | `reports/j1_sweep_results.json` |
+| | Feature Ablation Sweep | **B** | 5 Folds (8k) | LightGBM (T2) | {rec_s1_t2_acc} | {rec_s1_t2_auc} | NOT AVAILABLE | `reports/c5_feature_ablation_results.json` |
+| | OOF Predictions (`c5_lightgbm_oof_predictions.parquet`) | **B** | 8k pooled | LightGBM (T2) | 66.50% | 0.8351 | 0.8949 prim / 0.8965 cond (`missing_stats`: {rec_s1_oof_auc}) | `results/binary_tasks_results.json` |
+| **S2: Cold-JD** | 5-Fold Verification Gate | **V** | 5 Folds (8k) | LightGBM (T2) | {rec_s2_verif_acc} | {rec_s2_verif_auc} | {rec_s2_verif_bin_auc} (Fold mean) | `reports/c5_verification_results.json` |
+| | J1 Benchmark Sweep | **A** | 5 Folds (8k) | LightGBM | {rec_s2_j1_acc} | {rec_s2_j1_auc} | NOT AVAILABLE | `reports/j1_sweep_results.json` |
+| | Feature Ablation Sweep | **B** | 5 Folds (8k) | LightGBM (T2) | {rec_s2_t2_acc} | {rec_s2_t2_auc} | NOT AVAILABLE | `reports/c5_feature_ablation_results.json` |
+| | OOF Predictions (`c5_lightgbm_oof_predictions.parquet`) | **B** | 8k pooled | LightGBM (T2) | 55.59% | 0.7180 | 0.7570 prim / 0.7774 cond (`missing_stats`: {rec_s2_oof_auc}) | `results/binary_tasks_results.json` |
+| **S3: Double-Cold**| 5-Seed Verification Gate | **V** | 5 Seeds | LightGBM (T2) | {rec_s3_verif_acc} | {rec_s3_verif_auc} | {s3_bin_auc} (Seed mean) | `reports/c5_verification_results.json` |
+| | J1 Benchmark Sweep | **A** | 20 Seeds | LightGBM | {rec_s3_j1_acc} | {rec_s3_j1_auc} | NOT AVAILABLE | `reports/j1_sweep_results.json` |
+| | Feature Ablation Sweep | **B** | 20 Seeds | LightGBM (T2) | {rec_s3_t2_acc} | {rec_s3_t2_auc} | NOT AVAILABLE | `reports/c5_feature_ablation_results.json` |
 
 ### GroupKFold Partitioning Variance (Leakage Study vs J1 Sweep)
 
-| Split Protocol | Evaluation Sweep | Split Grouping / Seed | Model Architecture | Accuracy | Macro-F1 | Macro ROC-AUC | Source Artifact |
-|---|---|---|---|---|---|---|---|
-| **S1: Cold-Resume** | J1 Benchmark Sweep | Default GroupKFold (`resume_id`, 643 groups) | LightGBM (T2 Dense) | 66.03% | 63.30% | 0.8317 | `reports/j1_sweep_results.json` |
-| **S1: Cold-Resume** | Leakage Comparison | Seed 42 GroupKFold (`resume_id`, 643 groups) | LightGBM (T2 Dense) | 66.16% [63.85%, 68.32%] | 63.40% [60.67%, 65.84%] | 0.8307 | `results/leakage_comparison_results.json` |
-| **S2: Cold-JD** | J1 Benchmark Sweep | Default GroupKFold (`jd_id`, 351 groups) | LightGBM (T2 Dense) | 55.45% | 43.68% | 0.7267 | `reports/j1_sweep_results.json` |
-| **S2: Cold-JD** | Leakage Comparison | Seed 42 GroupKFold (`jd_id`, 351 groups) | LightGBM (T2 Dense) | 56.20% [53.79%, 58.65%] | 45.70% [42.44%, 48.73%] | 0.7294 | `results/leakage_comparison_results.json` |
+| Split Protocol | Evaluation Sweep | Config Tag | Split Grouping / Seed | Model | Accuracy | Macro-F1 | Macro ROC-AUC | Source Artifact |
+|---|---|---|---|---|---|---|---|---|
+| **S1: Cold-Resume** | J1 Benchmark Sweep | **A** | Default GKF (`resume_id`, 643) | LightGBM (T2) | 66.03% | 63.13% | 0.8317 | `reports/j1_sweep_results.json` |
+| **S1: Cold-Resume** | Leakage Comparison | **B** | GKF (`resume_id`, seed 42) | LightGBM (T2) | 66.16% [63.85%, 68.32%] | 63.40% [60.67%, 65.84%] | 0.8307 | `results/leakage_comparison_results.json` |
+| **S2: Cold-JD** | J1 Benchmark Sweep | **A** | Default GKF (`jd_id`, 351) | LightGBM (T2) | 55.45% | 43.84% | 0.7267 | `reports/j1_sweep_results.json` |
+| **S2: Cold-JD** | Leakage Comparison | **B** | GKF (`jd_id`, seed 42) | LightGBM (T2) | 56.20% [53.79%, 58.65%] | 45.70% [42.44%, 48.73%] | 0.7294 | `results/leakage_comparison_results.json` |
 
 ### S1 / S2 3-Class Reconciliation (All Sweeps)
-| Scenario | Sweep | Fold/Seed | Acc | Macro-F1 | AUC | Source |
-|---|---|---|---|---|---|---|
-| **S1** | **J1 (Canonical)** | 5-fold GKF (`resume_id`) | **66.03%** | **63.13%** | **0.8317** | `reports/j1_sweep_results.json` |
-| **S1** | Verification Gate | 5-fold GKF (seed 42) | 65.83% | 63.10% | 0.8292 | `reports/c5_verification_results.json` |
-| **S1** | Leakage Study | 5-fold GKF (seed 42) | 66.16% | 63.40% | 0.8307 | `results/leakage_comparison_results.json` |
-| **S1** | OOF Binary Run | 5-fold GKF (pooled n=8k) | 66.50% | 63.85% | 0.8351 | `results/binary_tasks_results.json` |
-| **S2** | **J1 (Canonical)** | 5-fold GKF (`jd_id`) | **55.45%** | **43.84%** | **0.7267** | `reports/j1_sweep_results.json` |
-| **S2** | Verification Gate | 5-fold GKF (seed 42) | 55.21% | 43.70% | 0.7111 | `reports/c5_verification_results.json` |
-| **S2** | Leakage Study | 5-fold GKF (seed 42) | 56.20% | 45.70% | 0.7294 | `results/leakage_comparison_results.json` |
-| **S2** | OOF Binary Run | 5-fold GKF (pooled n=8k) | 55.59% | 44.32% | 0.7180 | `results/binary_tasks_results.json` |
+| Scenario | Sweep | Config Tag | Fold/Seed | Acc | Macro-F1 | AUC | Source |
+|---|---|---|---|---|---|---|---|
+| **S1** | **J1 (Canonical)** | **A** | 5-fold GKF (`resume_id`) | **66.03%** | **63.13%** | **0.8317** | `reports/j1_sweep_results.json` |
+| **S1** | Verification Gate | **V** | 5-fold GKF (seed 42) | 65.83% | 63.10% | 0.8292 | `reports/c5_verification_results.json` |
+| **S1** | Leakage Study | **B** | 5-fold GKF (seed 42) | 66.16% | 63.40% | 0.8307 | `results/leakage_comparison_results.json` |
+| **S1** | OOF Binary Run | **B** | 5-fold GKF (pooled 8k) | 66.50% | 63.85% | 0.8351 | `results/binary_tasks_results.json` |
+| **S2** | **J1 (Canonical)** | **A** | 5-fold GKF (`jd_id`) | **55.45%** | **43.84%** | **0.7267** | `reports/j1_sweep_results.json` |
+| **S2** | Verification Gate | **V** | 5-fold GKF (seed 42) | 55.21% | 43.70% | 0.7111 | `reports/c5_verification_results.json` |
+| **S2** | Leakage Study | **B** | 5-fold GKF (seed 42) | 56.20% | 45.70% | 0.7294 | `results/leakage_comparison_results.json` |
+| **S2** | OOF Binary Run | **B** | 5-fold GKF (pooled 8k) | 55.59% | 44.32% | 0.7180 | `results/binary_tasks_results.json` |
 
-*Canonical Note:* **J1 (`reports/j1_sweep_results.json`) is canonical**; <1.6 pp diffs come from hyperparameter/fold-assignment and OOF pooling vs fold-mean aggregation.
-
-**Partitioning Variance Explanation:** Both sweeps evaluate Tier 2 Dense + LightGBM on C5 (8,000 pairs); the small divergence (+0.13 pp S1, +0.75 pp S2) reflects GroupKFold cluster-assignment variance across skewed JD cluster sizes (1–142 pairs/JD), well within 95% CIs.
+*Canonical Note:* **J1 (Config A) is canonical**; small diffs (<0.8 pp Acc across A vs B) arise from hyperparameter config (A vs B vs V), library/thread settings, and pooled OOF vs fold-mean aggregation (`docs/MODEL_CONFIGS.md`).
 
 ### Key Reconciliation Findings
 1. **S3 Accuracy & The +0.38 Shift Audit**:
