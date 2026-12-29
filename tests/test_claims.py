@@ -253,33 +253,30 @@ def test_no_banned_phrases_in_outline_or_packet():
 
 
 def test_readme_percentages_and_figures_map_to_results():
-    """Asserts that all percentage and numerical figures in README.md map to legacy baseline results."""
+    """Asserts that all benchmark numbers in README.md map directly to canonical JSON result files."""
     readme_text = Path("README.md").read_text(encoding="utf-8")
-    legacy = json.load(open("reports/legacy_baseline.json", encoding="utf-8"))
+    j1 = json.load(open("reports/j1_sweep_results.json", encoding="utf-8"))
+    b12 = json.load(open("results/binary_tasks_results.json", encoding="utf-8"))
+    b3 = json.load(open("results/s3_binary_tasks_results.json", encoding="utf-8"))
 
-    # Percentage in README is 39%
-    assert "39%" in readme_text
-    assert legacy["final_test"]["test_r2"] == 0.3900
+    # Canonical J1 3-class accuracies
+    assert f"{j1['S1_cold_resume']['lightgbm']['accuracy'] * 100:.2f}%" in readme_text
+    assert f"{j1['S2_cold_jd']['lightgbm']['accuracy'] * 100:.2f}%" in readme_text
+    assert f"{j1['S3_double_cold']['lightgbm']['accuracy'] * 100:.2f}%" in readme_text
+    assert f"{j1['S1_cold_resume']['jd_prior']['accuracy'] * 100:.2f}%" in readme_text
+    assert f"{j1['S3_double_cold']['majority']['accuracy'] * 100:.2f}%" in readme_text
 
-    # Key metrics cited in README
-    assert "0.1233" in readme_text
-    assert legacy["cv_r2"]["linear_regression"] == 0.1233
-    assert "0.2032" in readme_text
-    assert legacy["cv_r2"]["knn"] == 0.2032
-    assert "0.3390" in readme_text
-    assert legacy["cv_r2"]["random_forest"] == 0.3390
-    assert "0.3777" in readme_text
-    assert legacy["cv_r2"]["xgboost"] == 0.3777
-    assert "0.2525" in readme_text
-    assert legacy["cv_r2"]["bagging_lr_knn"] == 0.2525
-    assert "0.8670" in readme_text
-    assert legacy["final_test"]["train_r2"] == 0.8670
-    assert "16.0956" in readme_text
-    assert legacy["final_test"]["mae"] == 16.0956
-    assert "19.5251" in readme_text
-    assert legacy["final_test"]["rmse"] == 19.5251
-    assert "0.2808" in readme_text
-    assert legacy["tuned_xgboost_cv_r2"] == 0.2808
+    # Primary binary Good-vs-No-Fit AUCs (P(Good)) and Fit-vs-No-Fit AUCs
+    assert f"{b12['S1_cold_resume']['lightgbm_t2_dense']['task2_good_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
+    assert f"{b12['S2_cold_jd']['lightgbm_t2_dense']['task2_good_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
+    assert f"{b3['lightgbm_t2_dense']['task2_good_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
+    assert f"{b12['S1_cold_resume']['lightgbm_t2_dense']['task3_fit_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
+    assert f"{b12['S2_cold_jd']['lightgbm_t2_dense']['task3_fit_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
+    assert f"{b3['lightgbm_t2_dense']['task3_fit_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
+
+    # Key disclosures and reproducibility link
+    assert "docs/REPRODUCE.md" in readme_text
+    assert "Close call: the model is not confident; treat this as undecided" in readme_text
 
 
 def test_claim_7_leakage_comparison():
