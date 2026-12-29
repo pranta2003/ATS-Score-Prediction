@@ -19,8 +19,14 @@ def build_section7() -> str:
 
     lines = [
         "## 7. Binary Task Reformulations & 3-Class Comparison (Pre-Registered)",
-        "- Pre-registration: `docs/PREREG_BINARY.md` & `docs/PREREG_BINARY_S3.md`; Sources: `results/binary_tasks_results.json` (S1/S2 OOF `n=8,000`), `results/s3_binary_tasks_results.json` (S3 20-seed Kaggle CPU predictions `results/s3_predictions.parquet`, `n=3,610`; Phase 13 Steps 1–3 NOT RUN by user decision)",
+        "- Pre-registration: `docs/PREREG_BINARY.md`, `docs/PREREG_BINARY_S3.md`, and `docs/PREREG_AMENDMENTS.md`; Config tags (`docs/MODEL_CONFIGS.md`): S1/S2 OOF uses **Config B** (`300/6`, `results/binary_tasks_results.json`, `n=8,000`), S3 uses **Config A** (`200/5`, `results/s3_binary_tasks_results.json`, `results/s3_predictions.parquet`, `n=3,610`; Phase 13 Steps 1–3 NOT RUN by user decision).",
         "- Primary binary score: `P(Good Fit)` for `task2_good_vs_nofit` and `P(Potential Fit) + P(Good Fit)` for `task3_fit_vs_nofit`; conditional-normalized `P(Good)/(P(No)+P(Good))` is reported as secondary (`Cond-Norm AUC`).",
+        "",
+        "| Scenario | Config Tag | Source Artifact | Scope |",
+        "|---|---|---|---|",
+        "| **S1 / S2** | **B** (`300/6`) | `results/binary_tasks_results.json` | 5-fold OOF (`n=8,000`) |",
+        "| **S3** | **A** (`200/5`) | `results/s3_binary_tasks_results.json` | 20-seed pooled (`n=3,610`) |",
+        "",
     ]
 
     for scen_key, label, prior_key, prior_label, paired_key in [
