@@ -213,20 +213,23 @@ def test_no_unsupported_phrases_in_judge_packet():
 
 
 def test_reconciliation_table_and_provenance_in_packet():
-    """Asserts that Judge Packet contains the Unified Reconciliation Table, Cell Provenance, and audited metrics."""
+    """Asserts Judge Packet contains stable HTML anchors (not prose headings) and audited numbers."""
     packet_text = Path("reports/JUDGE_PACKET.md").read_text(encoding="utf-8")
-    assert "Unified Protocol & Metric Reconciliation Table" in packet_text
-    assert "Appendix: Cell Provenance Mapping" in packet_text
-    
+    assert "<!-- section:reconciliation -->" in packet_text
+    assert "<!-- section:provenance -->" in packet_text
+
     # Assert Random Forest was never in J1 sweep and does not appear in J1 section
     j1_section = packet_text[packet_text.find("## 6. Multi-Model Benchmark"):packet_text.find("### 6.1 Feature Tier Ablation")]
     assert "Random Forest" not in j1_section, "Random Forest must not appear in J1 sweep table"
-    
-    # Assert reconciled metrics
-    assert "0.7648" in packet_text, "Fold mean S2 binary AUC must be reported"
-    assert "0.7767" in packet_text, "Global OOF S2 binary AUC must be reported"
-    assert "1,259" in packet_text, "Seed 42 S2 test size must be reported"
-    assert "13.0" in packet_text, "Probed CUDA 13.0 must be documented"
+
+    # Assert reconciled numeric values against source JSON artifacts
+    verif = json.load(open("reports/c5_verification_results.json", encoding="utf-8"))
+    missing = json.load(open("results/missing_statistics.json", encoding="utf-8"))
+    probe = json.load(open("reports/probe_results.json", encoding="utf-8"))
+    assert f"{verif['scenarios']['S2_cold_jd']['binary_good_vs_nofit_auc']:.4f}" in packet_text
+    assert f"{missing['binary_auc']['S2_cold_jd']['best_model_auc']:.4f}" in packet_text
+    assert "1,259" in packet_text
+    assert str(probe["gpu"]["cuda_version"]) in packet_text
 
 
 def test_no_banned_phrases_in_outline_or_packet():
@@ -252,31 +255,62 @@ def test_no_banned_phrases_in_outline_or_packet():
     assert "dense semantics are necessary" not in outline_text.lower(), "'necessary' claim found in docs/PAPER_OUTLINE.md"
 
 
-def test_readme_percentages_and_figures_map_to_results():
-    """Asserts that all benchmark numbers in README.md map directly to canonical JSON result files."""
-    readme_text = Path("README.md").read_text(encoding="utf-8")
-    j1 = json.load(open("reports/j1_sweep_results.json", encoding="utf-8"))
-    b12 = json.load(open("results/binary_tasks_results.json", encoding="utf-8"))
-    b3 = json.load(open("results/s3_binary_tasks_results.json", encoding="utf-8"))
+def test_readme_percentages_and_figures_map_to_results(tmp_path):
+    """Regenerates README via scripts/generate_readme.py into a temp path, enforces byte equality,
+    and checks that every reported metric number in README.md exists in a committed result JSON."""
+    import re
+    import subprocess
+    import sys
 
-    # Canonical J1 3-class accuracies
-    assert f"{j1['S1_cold_resume']['lightgbm']['accuracy'] * 100:.2f}%" in readme_text
-    assert f"{j1['S2_cold_jd']['lightgbm']['accuracy'] * 100:.2f}%" in readme_text
-    assert f"{j1['S3_double_cold']['lightgbm']['accuracy'] * 100:.2f}%" in readme_text
-    assert f"{j1['S1_cold_resume']['jd_prior']['accuracy'] * 100:.2f}%" in readme_text
-    assert f"{j1['S3_double_cold']['majority']['accuracy'] * 100:.2f}%" in readme_text
+    tmp_readme = tmp_path / "README.md"
+    subprocess.run(
+        [sys.executable, "scripts/generate_readme.py", "--out", str(tmp_readme)],
+        check=True,
+    )
+    committed_bytes = Path("README.md").read_bytes().replace(b"\r\n", b"\n")
+    generated_bytes = tmp_readme.read_bytes().replace(b"\r\n", b"\n")
+    assert committed_bytes == generated_bytes, (
+        "README.md differs from scripts/generate_readme.py output — edit the generator and run scripts/make_all.py"
+    )
 
-    # Primary binary Good-vs-No-Fit AUCs (P(Good)) and Fit-vs-No-Fit AUCs
-    assert f"{b12['S1_cold_resume']['lightgbm_t2_dense']['task2_good_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
-    assert f"{b12['S2_cold_jd']['lightgbm_t2_dense']['task2_good_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
-    assert f"{b3['lightgbm_t2_dense']['task2_good_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
-    assert f"{b12['S1_cold_resume']['lightgbm_t2_dense']['task3_fit_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
-    assert f"{b12['S2_cold_jd']['lightgbm_t2_dense']['task3_fit_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
-    assert f"{b3['lightgbm_t2_dense']['task3_fit_vs_nofit']['roc_auc']['mean']:.4f}" in readme_text
+    # Collect every formatted numeric value from the source result JSONs
+    source_files = [
+        "reports/j1_sweep_results.json",
+        "results/leakage_comparison_results.json",
+        "results/binary_tasks_results.json",
+        "results/s3_binary_tasks_results.json",
+        "models/c5_lightgbm_final_meta.json",
+    ]
+    valid_nums: set[str] = set()
 
-    # Key disclosures and reproducibility link
-    assert "docs/REPRODUCE.md" in readme_text
-    assert "Close call: the model is not confident; treat this as undecided" in readme_text
+    def _collect(obj):
+        if isinstance(obj, bool):
+            return
+        if isinstance(obj, (int, float)):
+            valid_nums.add(f"{obj:.4f}")
+            valid_nums.add(f"{obj:.2f}")
+            valid_nums.add(f"{obj * 100:.2f}")
+            valid_nums.add(f"{obj * 100:+.2f}")
+        elif isinstance(obj, dict):
+            for v in obj.values():
+                _collect(v)
+        elif isinstance(obj, list):
+            for v in obj:
+                _collect(v)
+
+    for sf in source_files:
+        _collect(json.load(open(sf, encoding="utf-8")))
+
+    # Extract all decimal metrics (4-decimal AUCs and 2-decimal percentages/pp) from the results sections
+    readme_text = committed_bytes.decode("utf-8")
+    metrics_section = readme_text.split("## Limitations")[0]
+    found_metrics = re.findall(r"(?<![A-Za-z0-9_.])([+-]?\d+\.\d{2,4})(?=%| pp|\b)", metrics_section)
+    assert len(found_metrics) >= 20, f"Expected >=20 metrics in README, found {len(found_metrics)}"
+    for num in found_metrics:
+        clean = num.lstrip("+")
+        assert num in valid_nums or clean in valid_nums, (
+            f"Metric '{num}' in README.md was not found in any source result JSON"
+        )
 
 
 def test_claim_7_leakage_comparison():

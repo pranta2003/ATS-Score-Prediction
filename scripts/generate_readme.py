@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -12,8 +13,16 @@ def _pct(v: float) -> str:
     return f"{v * 100:.2f}%"
 
 
+def _pp(v: float) -> str:
+    return f"{v * 100:+.2f} pp"
+
+
 def _ci_pct(ci: list[float]) -> str:
     return f"[{ci[0] * 100:.2f}%, {ci[1] * 100:.2f}%]"
+
+
+def _ci_pp(ci: list[float]) -> str:
+    return f"[{ci[0] * 100:.2f}, {ci[1] * 100:.2f} pp]"
 
 
 def _f4(v: float) -> str:
@@ -26,11 +35,18 @@ def _ci4(ci: list[float]) -> str:
 
 def build_readme() -> str:
     j1 = json.loads((ROOT / "reports" / "j1_sweep_results.json").read_text(encoding="utf-8"))
+    leak = json.loads((ROOT / "results" / "leakage_comparison_results.json").read_text(encoding="utf-8"))
     b12 = json.loads((ROOT / "results" / "binary_tasks_results.json").read_text(encoding="utf-8"))
     b3 = json.loads((ROOT / "results" / "s3_binary_tasks_results.json").read_text(encoding="utf-8"))
     meta = json.loads((ROOT / "models" / "c5_lightgbm_final_meta.json").read_text(encoding="utf-8"))
 
     temp = float(meta["calibration"]["serving_default_temperature"])
+
+    rand_acc = leak["random_stratified"]["accuracy"]
+    leak_s1_acc = leak["s1_cold_resume"]["accuracy"]
+    leak_s2_acc = leak["s2_cold_jd"]["accuracy"]
+    gap_s1 = leak["leakage_gaps"]["random_vs_s1_cold_resume"]
+    gap_s2 = leak["leakage_gaps"]["random_vs_s2_cold_jd"]
 
     s1_lgb = j1["S1_cold_resume"]["lightgbm"]
     s1_maj = j1["S1_cold_resume"]["majority"]
@@ -57,10 +73,17 @@ def build_readme() -> str:
     b_s3_t3 = b3["lightgbm_t2_dense"]["task3_fit_vs_nofit"]
     b_s3_m2 = b3["majority_baseline"]["task2_good_vs_nofit"]
     b_s3_m3 = b3["majority_baseline"]["task3_fit_vs_nofit"]
+    b_s3_d3 = b3["paired_diff_vs_majority_jd_id"]["task3_fit_vs_nofit"]
 
     return f"""# ATS Score Prediction (Research Prototype & Benchmark Audit)
 
 An empirical audit and calibrated 3-class resume–job-description fit prototype (`No Fit`, `Potential Fit`, `Good Fit`) built on `cnamuangtoun/resume-job-description-fit` (C5: 8,000 pairs, 643 unique resumes, 351 unique job descriptions) using frozen `all-MiniLM-L6-v2` bi-encoder interaction features (`T2 Dense`) and temperature-calibrated LightGBM (`T={temp:.2f}`, calibrated for unseen job descriptions).
+
+## Key Findings
+
+- **Split Leakage Inflation (`results/leakage_comparison_results.json`):** On identical features and model, random pair splitting reaches **{_pct(rand_acc)}** accuracy vs **{_pct(leak_s1_acc)}** under S1 Cold-Resume (paired gap **{_pp(gap_s1['delta_accuracy'])}** {_ci_pp(gap_s1['delta_accuracy_ci95'])}) and **{_pct(leak_s2_acc)}** under S2 Cold-JD (paired gap **{_pp(gap_s2['delta_accuracy'])}** {_ci_pp(gap_s2['delta_accuracy_ci95'])}).
+- **JD Base-Rate Effect (`reports/j1_sweep_results.json`):** Under S1 Cold-Resume, a JD marginal-prior baseline alone achieves **{_pct(s1_jdp['accuracy'])}** {_ci_pct(s1_jdp['ci_95_accuracy'])} accuracy (vs {_pct(s1_maj['accuracy'])} majority), showing that repeated job descriptions carry strong label base rates that disappear on unseen JDs (S2/S3).
+- **Double-Cold Binary Fit Signal (`results/s3_binary_tasks_results.json`):** Under S3 Double-Cold (20 seeds pooled), collapsing to Fit-vs-No-Fit reaches **{_pct(b_s3_t3['accuracy']['mean'])}** {_ci_pct(b_s3_t3['accuracy']['ci95'])} accuracy vs **{_pct(b_s3_m3['accuracy']['mean'])}** majority (paired $\\Delta$Acc **{_pp(b_s3_d3['delta_accuracy']['mean'])}** {_ci_pp(b_s3_d3['delta_accuracy']['ci95'])}, ROC-AUC **{_f4(b_s3_t3['roc_auc']['mean'])}** {_ci4(b_s3_t3['roc_auc']['ci95'])}).
 
 ---
 
@@ -106,7 +129,7 @@ This builds `build/hf_space/`, creates `.venv_app` from `requirements-space.txt`
 
 - **Privacy:** Uploaded files and export JSONs are held in temporary storage (`GRADIO_TEMP_DIR`) and deleted within 10 minutes (`delete_cache=(300, 300)`); CV text is never written to server logs; browser run history (`Runs`) is disabled (`run_history=False`).
 - **Primary Host:** Hugging Face Spaces (`docs/HF_SPACES_GUIDE.md`). Render's free 512 MB tier is not expected to fit the runtime dependencies.
-- **Reproducibility & Data Setup:** See [`docs/REPRODUCE.md`](docs/REPRODUCE.md) for clean-clone verification commands, script regeneration, and `ATS_DATA_DIR` / Kaggle provenance.
+- **Reproducibility & Data Setup:** See [`docs/REPRODUCE.md`](docs/REPRODUCE.md) for clean-clone verification commands, `scripts/make_all.py`, and `ATS_DATA_DIR` / Kaggle provenance.
 
 ---
 
@@ -117,9 +140,12 @@ MIT License.
 
 
 def main() -> None:
-    out_path = ROOT / "README.md"
-    out_path.write_text(build_readme(), encoding="utf-8")
-    print(f"[OK] Generated {out_path} ({out_path.stat().st_size} bytes)")
+    parser = argparse.ArgumentParser(description="Generate README.md from committed result JSONs.")
+    parser.add_argument("--out", type=Path, default=ROOT / "README.md", help="Output path (default: README.md)")
+    args = parser.parse_args()
+    content = build_readme()
+    args.out.write_text(content, encoding="utf-8", newline="\n")
+    print(f"[OK] Generated {args.out} ({args.out.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":

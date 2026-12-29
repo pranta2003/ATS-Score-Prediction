@@ -96,7 +96,7 @@ def main():
     start = text.index("## 7. Binary Task Reformulations")
     end = text.index("\n## 8. S1 / S2 3-Class Reconciliation")
     updated = text[:start] + build_section7() + "\n" + text[end:]
-    pn_path.write_text(updated, encoding="utf-8")
+    pn_path.write_text(updated, encoding="utf-8", newline="\n")
     print(f"Updated {pn_path}")
 
 

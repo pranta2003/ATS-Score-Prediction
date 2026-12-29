@@ -1,57 +1,43 @@
 # Reproducibility Guide (Clean-Clone & Provenance)
 
-This guide documents the exact commands tested in a clean clone (`C:\Users\Hp\Backups\ats_clean_clone`) on Python `3.13` (`.python-version`) without Kaggle access, the findings observed, and which upstream artifacts require external datasets or Kaggle compute to regenerate from scratch.
+This guide documents the exact commands to reproduce and verify all reports, tests, and artifact hashes in a clean clone on Python `3.13` (`.python-version`) without Kaggle access, and lists which upstream artifacts require external datasets or Kaggle compute.
 
 ---
 
 ## 1. Clean-Clone Verification Commands (Laptop, No Kaggle)
 
 ```powershell
-# 1. Clone with LF line endings preserved on Windows (prevents CRLF SHA-256 drift on JSON artifacts)
-git clone -c core.autocrlf=false https://github.com/pranta2003/ATS-Score-Prediction ats_clean_clone
+# 1. Clone (works under Windows default core.autocrlf=true thanks to .gitattributes)
+git clone -c core.autocrlf=true https://github.com/pranta2003/ATS-Score-Prediction ats_clean_clone
 cd ats_clean_clone
 
 # 2. Check out chore/phase14 and merge feat/app-ui locally (no push)
 git checkout chore/phase14
 git merge origin/feat/app-ui --no-edit
 
-# 3. Create a Python 3.13 virtual environment
+# 3. Create a Python 3.13 virtual environment and install requirements-dev.txt alone
 python -m venv .venv_clean
-# Full CI-equivalent environment (includes torch/transformers for test_feature_parity.py collection):
-.venv_clean\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
-# Lightweight laptop alternative (no PyTorch download; pair with --ignore=tests/test_feature_parity.py):
-# .venv_clean\Scripts\python.exe -m pip install -r requirements-dev.txt scikit-learn joblib gradio==6.26.0 starlette==1.11.2
+.venv_clean\Scripts\python.exe -m pip install -r requirements-dev.txt
 
-# 4. Run fast unit tests
+# 4. Run all fast unit tests (including test_artifact_manifest)
 .venv_clean\Scripts\python.exe -m pytest -m "not heavy" -q
-# (If using the lightweight alternative above: add --ignore=tests/test_feature_parity.py)
 
-# 5. Regenerate summary documents & app benchmark panel from committed result files
-.venv_clean\Scripts\python.exe scripts/make_judge_packet.py
-.venv_clean\Scripts\python.exe scripts/build_benchmark_summary.py
-.venv_clean\Scripts\python.exe scripts/update_paper_numbers_binary.py
-.venv_clean\Scripts\python.exe scripts/generate_readme.py
+# 5. Regenerate all derived documents & summaries via the single idempotent entrypoint
+.venv_clean\Scripts\python.exe scripts/make_all.py
 
-# 6. Check for any drift against committed outputs
+# 6. Confirm zero drift against committed outputs
 git diff --stat
 ```
 
----
-
-## 2. Clean-Clone Audit Findings (Observed 2026-12-29)
-
-1. **`reports/JUDGE_PACKET.md` and `models/benchmark_summary.json`:** Regenerated with **0 bytes diff** (`make_judge_packet.py` and `build_benchmark_summary.py` are fully deterministic from committed JSONs).
-2. **`scripts/generate_paper_numbers.py` vs committed `reports/PAPER_NUMBERS.md`:** Running the legacy `scripts/generate_paper_numbers.py` produces `1 file changed, 6 insertions(+), 37 deletions(-)` because that script still uses the Phase 11 template and predates the Phase 14–17 additions (Section 4 primary outer-fold ECE mean±SD, Section 5 rubric sample counts, Section 6 token-visibility fractions, Section 7 binary tasks updated by `scripts/update_paper_numbers_binary.py`, and Section 8 S1/S2 reconciliation). Use `scripts/update_paper_numbers_binary.py` to refresh Section 7 without overwriting Sections 4–6 and 8.
-3. **`requirements-dev.txt` alone:** Installing *only* `requirements-dev.txt` omits runtime dependencies (`gradio`, `joblib`, `scikit-learn`, `transformers`), causing 4 pytest collection errors (`test_app_qa.py`, `test_serving_parser.py`, `test_t3_features.py`, `test_feature_parity.py`). Installing `requirements.txt` + `requirements-dev.txt` (as in `.github/workflows/ci.yml`) resolves all imports.
-4. **Windows `core.autocrlf=true`:** Without `-c core.autocrlf=false`, Git checks out `reports/c2_ablation_results.json` with CRLF, triggering a SHA-256 mismatch in `tests/test_artifact_manifest.py` (`e3e18fb0...` vs LF `9bf1d024...`).
+*(To install the local pre-push test gate: run `scripts\install_hooks.bat`, which configures `core.hooksPath=.githooks`.)*
 
 ---
 
-## 3. What Can Be Regenerated Locally vs. What Requires Data or Kaggle
+## 2. What Can Be Regenerated Locally vs. What Requires Data or Kaggle
 
 | Output / Artifact | Regenerable Offline on Laptop? | Requirement / Upstream Provenance |
 |---|---|---|
-| `reports/JUDGE_PACKET.md`, `models/benchmark_summary.json`, `README.md`, `reports/PAPER_NUMBERS.md` (Sec 7) | **Yes** | Committed JSONs in `reports/` and `results/` |
+| `reports/PAPER_NUMBERS.md`, `reports/JUDGE_PACKET.md`, `models/benchmark_summary.json`, `README.md` | **Yes** (`python scripts/make_all.py`) | Committed JSONs in `reports/` and `results/` (0 bytes diff) |
 | `results/binary_tasks_results.json`, `results/s3_binary_tasks_results.json` | **Yes** (~30 s) | Committed OOF predictions `results/c5_lightgbm_oof_predictions.parquet` and `results/s3_predictions.parquet` (`scripts/compute_binary_tasks.py`, `scripts/compute_s3_binary_tasks.py`) |
 | `reports/triage_results/control*.json` | Needs local CSVs | Requires `train.csv` and `validation.csv` from Hugging Face (`0xnbk/resume-ats-score-v1-en`) placed in `<repo>/data` or `ATS_DATA_DIR` |
 | `reports/j1_sweep_results.json`, `reports/c5_verification_results.json`, `reports/c5_feature_ablation_results.json`, `results/leakage_comparison_results.json`, `results/s3_predictions.parquet` | Needs Kaggle CPU + HF dataset | Committed copies were produced on Kaggle Cloud (exact kernel slugs & SHA-256 hashes audited in `harness/ARTIFACT_MANIFEST.json` and `docs/ARTIFACT_VERIFICATION.txt`) |

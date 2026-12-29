@@ -164,6 +164,7 @@ Evaluated across T1 to T5 with 20 seeds under S3 (and 5-fold GroupKFold under S1
 
 ---
 
+<!-- section:reconciliation -->
 ## 6.2 Unified Protocol & Metric Reconciliation Table
 
 To ensure zero ambiguity across sweeps, the table below compares the 5-seed verification run, 20-seed J1 sweep, 20-seed feature ablation, and OOF evaluations:
@@ -300,6 +301,7 @@ Governed by [DECISIONS.md](harness/DECISIONS.md):
 
 ---
 
+<!-- section:provenance -->
 ## 11. Appendix: Cell Provenance Mapping
 
 | Section | Field | Artifact | Key Path |

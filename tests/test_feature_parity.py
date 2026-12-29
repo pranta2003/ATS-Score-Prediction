@@ -5,10 +5,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 import joblib
-import transformers
-
-# Pre-resolve lazy attribute before datasets._dill inspects sys.modules["transformers"]
-_ = transformers.PreTrainedTokenizerBase
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
@@ -21,6 +17,10 @@ from app import extract_serving_features
 
 @pytest.mark.heavy
 def test_t2_feature_parity_50_pairs():
+    import transformers
+    # Pre-resolve lazy attribute before datasets._dill inspects sys.modules["transformers"]
+    _ = transformers.PreTrainedTokenizerBase
+
     adapter = get_adapter("c5")
     df = adapter.load()
     

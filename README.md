@@ -2,6 +2,12 @@
 
 An empirical audit and calibrated 3-class resume–job-description fit prototype (`No Fit`, `Potential Fit`, `Good Fit`) built on `cnamuangtoun/resume-job-description-fit` (C5: 8,000 pairs, 643 unique resumes, 351 unique job descriptions) using frozen `all-MiniLM-L6-v2` bi-encoder interaction features (`T2 Dense`) and temperature-calibrated LightGBM (`T=1.89`, calibrated for unseen job descriptions).
 
+## Key Findings
+
+- **Split Leakage Inflation (`results/leakage_comparison_results.json`):** On identical features and model, random pair splitting reaches **73.16%** accuracy vs **66.16%** under S1 Cold-Resume (paired gap **+7.00 pp** [5.48, 8.58 pp]) and **56.20%** under S2 Cold-JD (paired gap **+16.96 pp** [14.58, 19.44 pp]).
+- **JD Base-Rate Effect (`reports/j1_sweep_results.json`):** Under S1 Cold-Resume, a JD marginal-prior baseline alone achieves **60.21%** [57.99%, 62.46%] accuracy (vs 50.00% majority), showing that repeated job descriptions carry strong label base rates that disappear on unseen JDs (S2/S3).
+- **Double-Cold Binary Fit Signal (`results/s3_binary_tasks_results.json`):** Under S3 Double-Cold (20 seeds pooled), collapsing to Fit-vs-No-Fit reaches **61.77%** [59.34%, 64.38%] accuracy vs **49.31%** majority (paired $\Delta$Acc **+12.47 pp** [8.98, 16.02 pp], ROC-AUC **0.7003** [0.6711, 0.7323]).
+
 ---
 
 ## Three-Scenario 3-Class Results (Canonical J1, `reports/j1_sweep_results.json`)
@@ -46,7 +52,7 @@ This builds `build/hf_space/`, creates `.venv_app` from `requirements-space.txt`
 
 - **Privacy:** Uploaded files and export JSONs are held in temporary storage (`GRADIO_TEMP_DIR`) and deleted within 10 minutes (`delete_cache=(300, 300)`); CV text is never written to server logs; browser run history (`Runs`) is disabled (`run_history=False`).
 - **Primary Host:** Hugging Face Spaces (`docs/HF_SPACES_GUIDE.md`). Render's free 512 MB tier is not expected to fit the runtime dependencies.
-- **Reproducibility & Data Setup:** See [`docs/REPRODUCE.md`](docs/REPRODUCE.md) for clean-clone verification commands, script regeneration, and `ATS_DATA_DIR` / Kaggle provenance.
+- **Reproducibility & Data Setup:** See [`docs/REPRODUCE.md`](docs/REPRODUCE.md) for clean-clone verification commands, `scripts/make_all.py`, and `ATS_DATA_DIR` / Kaggle provenance.
 
 ---
 
