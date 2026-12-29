@@ -1,193 +1,55 @@
+# ATS Score Prediction (Research Prototype & Benchmark Audit)
 
-# ATS Score Prediction using Machine Learning
+An empirical audit and calibrated 3-class resume–job-description fit prototype (`No Fit`, `Potential Fit`, `Good Fit`) built on `cnamuangtoun/resume-job-description-fit` (C5: 8,000 pairs, 643 unique resumes, 351 unique job descriptions) using frozen `all-MiniLM-L6-v2` bi-encoder interaction features (`T2 Dense`) and temperature-calibrated LightGBM (`T=1.89`, calibrated for unseen job descriptions).
 
-A machine learning regression system that predicts a **numerical ATS score** by analyzing the semantic relationship between a resume and a job description.
+---
 
-## Overview
+## Three-Scenario 3-Class Results (Canonical J1, `reports/j1_sweep_results.json`)
 
-The project uses the `resume-ats-score-v1-en` dataset, where `resume` and `job_description` are processed as separate text inputs and `ats_score` is the continuous target.
+| Scenario | LightGBM Acc (95% CI) | Macro-F1 | Macro ROC-AUC | Majority Baseline | Entity-Prior Baseline |
+|---|---|---|---|---|---|
+| **S1: Cold-Resume** (5-fold `resume_id`) | **66.03%** [63.75%, 68.37%] | 63.13% | 0.8317 | 50.00% | JD-Prior: 60.21% [57.99%, 62.46%] |
+| **S2: Cold-JD** (5-fold `jd_id`) | **55.45%** [53.36%, 57.89%] | 43.84% | 0.7267 | 50.00% | Resume-Prior: 49.35% [47.37%, 51.58%] |
+| **S3: Double-Cold** (20 disjoint seeds) | **51.15%** [39.21%, 63.38%] | 37.51% | 0.6691 | 49.23% | Undefined (both unseen) |
 
-The system uses **Sentence-BERT (SBERT)** to convert the resume and job description into numerical embeddings. These embeddings are concatenated and provided to regression models for ATS score prediction.
+---
 
+## Pre-Registered Binary Results (`results/binary_tasks_results.json`, `results/s3_binary_tasks_results.json`)
 
+Primary score: `P(Good Fit)` for Good-vs-No-Fit (`Potential Fit` excluded) and `P(Potential Fit) + P(Good Fit)` for Fit-vs-No-Fit. Conditional-normalized `P(Good)/(P(No)+P(Good))` is shown as secondary (`Cond-Norm`).
 
-## 🔄 Project Pipeline
-```
-Resume
-   │
-   ▼
-Text Processing
-   │
-   ▼
-Sentence-BERT
-   │
-   ▼
-384-Dimensional Embedding
-   │
-   │
-Job Description
-   │
-   ▼
-Text Processing
-   │
-   ▼
-Sentence-BERT
-   │
-   ▼
-384-Dimensional Embedding
-   │
-   └──────────────┐
-                  ▼
-           Concatenation
-                  ▼
-            768 Features
-                  ▼
-           Train / Test Split
-                  ▼
-        ┌─────────────────────┐
-        │ Regression Models   │
-        │                     │
-        │ Linear Regression   │
-        │ KNN Regressor       │
-        │ Random Forest       │
-        │ XGBoost             │
-        └──────────┬──────────┘
-                   ▼
-            Model Evaluation
-                   ▼
-          Final XGBoost Model
-                   ▼
-           Predicted ATS Score
+| Scenario | Good vs No Fit Acc (95% CI) | Good vs No Fit Primary AUC (95% CI) | Cond-Norm AUC (sec) | Fit vs No Fit Acc (95% CI) | Fit vs No Fit AUC (95% CI) | Baseline Reference |
+|---|---|---|---|---|---|---|
+| **S1 (Cold-Resume, n=8k)** | 81.30% [79.39%, 83.19%] | **0.8949** [0.8770, 0.9114] | 0.8965 | 70.73% [68.53%, 72.75%] | **0.7869** [0.7601, 0.8113] | JD-Prior AUC: 0.8488 / 0.6838 |
+| **S2 (Cold-JD, n=8k)** | 72.05% [68.55%, 75.65%] | **0.7570** [0.7207, 0.7911] | 0.7774 | 65.44% [63.18%, 67.50%] | **0.7585** [0.7325, 0.7828] | Resume-Prior AUC: 0.6589 / 0.6544 |
+| **S3 (Double-Cold, 20-seed)** | 68.82% [64.49%, 73.36%] | **0.6931** [0.6528, 0.7333] | 0.7117 | 61.77% [59.34%, 64.38%] | **0.7003** [0.6711, 0.7323] | Majority Acc: 66.47% / 49.31% |
+
+---
+
+## Limitations
+
+- **Undocumented label provenance:** The C5 dataset has no official annotation guidelines or annotator metadata; this prototype is for research only and **not for hiring decisions**.
+- **Sequence truncation:** `all-MiniLM-L6-v2` reads only the beginning of each document (**about the first 250 word-pieces**; 254 usable WordPiece tokens after `[CLS]`/`[SEP]`).
+- **Not validated on uploaded CVs:** Uploaded PDF/DOCX layouts differ from the benchmark's plain text; two-column PDFs and extraction differences can change predictions.
+- **No demographic fairness audit:** No formal disparate-impact or subgroup fairness audit has been conducted across protected attributes.
+- **Close-call predictions:** When the top two class probabilities differ by less than `0.05` or the top probability is below `0.45`, the app displays: *"Close call: the model is not confident; treat this as undecided."*
+
+---
+
+## Run Locally
+
+```bat
+scripts\run_app_local.bat
 ```
 
-## Pipeline Summary
+This builds `build/hf_space/`, creates `.venv_app` from `requirements-space.txt` (CPU PyTorch + pinned `gradio==6.26.0` & `starlette==1.11.2`), verifies the Starlette version, and launches the Gradio UI at `http://127.0.0.1:7860/`.
 
-Resume + Job Description
-↓
-Text Processing
-↓
-Sentence-BERT (all-MiniLM-L6-v2)
-↓
-384 + 384 = 768-dimensional features
-↓
-Train / Test Split
-↓
-Regression Models
-↓
-Model Evaluation
-↓
-Final XGBoost Model
-↓
-Predicted ATS Score
+- **Privacy:** Uploaded files and export JSONs are held in temporary storage (`GRADIO_TEMP_DIR`) and deleted within 10 minutes (`delete_cache=(300, 300)`); CV text is never written to server logs; browser run history (`Runs`) is disabled (`run_history=False`).
+- **Primary Host:** Hugging Face Spaces (`docs/HF_SPACES_GUIDE.md`). Render's free 512 MB tier is not expected to fit the runtime dependencies.
+- **Reproducibility & Data Setup:** See [`docs/REPRODUCE.md`](docs/REPRODUCE.md) for clean-clone verification commands, script regeneration, and `ATS_DATA_DIR` / Kaggle provenance.
 
-## Models Evaluated
-Linear Regression
-KNN Regressor
-Random Forest Regressor
-XGBoost Regressor
-Cross-Validation Results
+---
 
-The models were evaluated using 5-fold cross-validation.
+## License
 
-## Model	Average Validation R²
-Linear Regression	0.1233
-KNN	0.2032
-Random Forest	0.3390
-XGBoost	0.3777
-Bagging LR + KNN	0.2525
-
-Among the evaluated models, XGBoost achieved the highest average 5-fold validation R² of 0.3777.
-
-Final XGBoost Model
-
-After model evaluation, XGBoost was selected as the final individual prediction model.
-
-## Final Test Results
-Metric	Score
-Training R²	0.8670
-Test R²	0.3900
-MAE	16.0956
-RMSE	19.5251
-
-The final XGBoost model achieved a test R² of 0.3900, indicating that the model explains approximately 39% of the variation in the ATS score on the held-out test data.
-
-Hyperparameter Tuning
-
-XGBoost hyperparameters were also tuned using 5-fold cross-validation.
-
-Best Parameters
-subsample = 0.8
-n_estimators = 100
-max_depth = 4
-learning_rate = 0.1
-colsample_bytree = 1.0
-
-The best cross-validation R² obtained during the tuning process was: 0.2808
-
-The final model selection was based on the overall model evaluation and validation results, with XGBoost providing the strongest individual-model performance.
-
-## Evaluation Metrics
-
-The project uses standard regression metrics:
-
-R² (Coefficient of Determination) — measures how well the model explains variation in ATS scores.
-MAE (Mean Absolute Error) — measures the average absolute prediction error.
-RMSE (Root Mean Squared Error) — measures prediction error while giving larger errors more weight.
-Technologies
-Python
-Pandas
-NumPy
-Scikit-learn
-Sentence-Transformers
-XGBoost
-Joblib
-Gradio
-
-## 💻 Gradio Interface
-
-The project includes a Gradio web interface where users can enter:
-
-A resume
-A job description
-
-The system processes both text inputs using Sentence-BERT and uses the trained XGBoost model to generate a predicted numerical ATS score.
-
-## 🚀 Deployment
-
-The Gradio application is deployed as a web service using Render.
-
-The application uses:
-
-app.py
-
-and loads the trained model from:
-
-ats_xgboost_model.pkl
-
-The application automatically uses the port provided by the deployment environment.
-
-## 📁 Project Structure
-```
-ATS-Score-Prediction/
-│
-├── app.py
-├── ats_xgboost_model.pkl
-├── ats-score-prediction-project.ipynb
-├── requirements.txt
-├── .python-version
-└── README.md
-```
-## 📓 Main Notebook
-
-The complete machine learning workflow, including data processing, feature generation, model training, evaluation, cross-validation, and model selection, is available in:
-
-ats-score-prediction-project.ipynb
-
-## Data Setup
-
-Local CSVs (`train.csv`, `validation.csv`) for the Phase 1 control dataset (`0xnbk/resume-ats-score-v1-en`) are not committed to git.
-Download them from Hugging Face (`0xnbk/resume-ats-score-v1-en`) or Kaggle (`C5` / `c4_surendra` datasets) into `<repo>/data` (default) or set `ATS_DATA_DIR` to the folder containing `train.csv` and `validation.csv`.
-
-## 📄 License
-
-This project is licensed under the MIT License.
+MIT License.
