@@ -13,11 +13,13 @@ An empirical audit and calibrated 3-class resume–job-description fit prototype
 
 ## Three-Scenario 3-Class Results (Canonical J1, `reports/j1_sweep_results.json`)
 
-| Scenario | LightGBM Acc (95% CI) | Macro-F1 | Macro ROC-AUC | Majority Baseline | Entity-Prior Baseline |
-|---|---|---|---|---|---|
-| **S1: Cold-Resume** (5-fold `resume_id`) | **66.03%** [63.75%, 68.37%] | 63.13% | 0.8317 | 50.00% | JD-Prior: 60.21% [57.99%, 62.46%] |
-| **S2: Cold-JD** (5-fold `jd_id`) | **55.45%** [53.36%, 57.89%] | 43.84% | 0.7267 | 50.00% | Resume-Prior: 49.35% [47.37%, 51.58%] |
-| **S3: Double-Cold** (20 disjoint seeds) | **51.15%** [39.21%, 63.38%] | 37.51% | 0.6691 | 49.23% | Undefined (both unseen) |
+Config tags ([`docs/MODEL_CONFIGS.md`](docs/MODEL_CONFIGS.md)): **A** = LightGBM `200/5`, **B** = LightGBM `300/6`.
+
+| Scenario | Config | LightGBM Acc (95% CI) | Macro-F1 | Macro ROC-AUC | Majority Baseline | Entity-Prior Baseline |
+|---|---|---|---|---|---|---|
+| **S1: Cold-Resume** (5-fold `resume_id`) | **A** | **66.03%** [63.75%, 68.37%] | 63.13% | 0.8317 | 50.00% | JD-Prior: 60.21% [57.99%, 62.46%] |
+| **S2: Cold-JD** (5-fold `jd_id`) | **A** | **55.45%** [53.36%, 57.89%] | 43.84% | 0.7267 | 50.00% | Resume-Prior: 49.35% [47.37%, 51.58%] |
+| **S3: Double-Cold** (20 disjoint seeds) | **A** | **51.15%** [39.21%, 63.38%] | 37.51% | 0.6691 | 49.23% | Undefined (both unseen) |
 
 ---
 
@@ -25,11 +27,11 @@ An empirical audit and calibrated 3-class resume–job-description fit prototype
 
 Primary score: `P(Good Fit)` for Good-vs-No-Fit (`Potential Fit` excluded) and `P(Potential Fit) + P(Good Fit)` for Fit-vs-No-Fit. Conditional-normalized `P(Good)/(P(No)+P(Good))` is shown as secondary (`Cond-Norm`). Post-registration amendments are documented in [`docs/PREREG_AMENDMENTS.md`](docs/PREREG_AMENDMENTS.md).
 
-| Scenario | Good vs No Fit Acc (95% CI) | Good vs No Fit Primary AUC (95% CI) | Cond-Norm AUC (sec) | Fit vs No Fit Acc (95% CI) | Fit vs No Fit AUC (95% CI) | Baseline Reference |
-|---|---|---|---|---|---|---|
-| **S1 (Cold-Resume, n=8k)** | 81.30% [79.39%, 83.19%] | **0.8949** [0.8770, 0.9114] | 0.8965 | 70.73% [68.53%, 72.75%] | **0.7869** [0.7601, 0.8113] | JD-Prior AUC: 0.8488 / 0.6838 |
-| **S2 (Cold-JD, n=8k)** | 72.05% [68.55%, 75.65%] | **0.7570** [0.7207, 0.7911] | 0.7774 | 65.44% [63.18%, 67.50%] | **0.7585** [0.7325, 0.7828] | Resume-Prior AUC: 0.6589 / 0.6544 |
-| **S3 (Double-Cold, 20-seed)** | 68.82% [64.49%, 73.36%] | **0.6931** [0.6528, 0.7333] | 0.7117 | 61.77% [59.34%, 64.38%] | **0.7003** [0.6711, 0.7323] | Majority Acc: 66.47% / 49.31% |
+| Scenario | Config | Good vs No Fit Acc (95% CI) | Good vs No Fit Primary AUC (95% CI) | Cond-Norm AUC (sec) | Fit vs No Fit Acc (95% CI) | Fit vs No Fit AUC (95% CI) | Baseline Reference |
+|---|---|---|---|---|---|---|---|
+| **S1 (Cold-Resume, n=8k)** | **B** | 81.30% [79.39%, 83.19%] | **0.8949** [0.8770, 0.9114] | 0.8965 | 70.73% [68.53%, 72.75%] | **0.7869** [0.7601, 0.8113] | JD-Prior AUC: 0.8488 / 0.6838 |
+| **S2 (Cold-JD, n=8k)** | **B** | 72.05% [68.55%, 75.65%] | **0.7570** [0.7207, 0.7911] | 0.7774 | 65.44% [63.18%, 67.50%] | **0.7585** [0.7325, 0.7828] | Resume-Prior AUC: 0.6589 / 0.6544 |
+| **S3 (Double-Cold, 20-seed)** | **A** | 68.82% [64.49%, 73.36%] | **0.6931** [0.6528, 0.7333] | 0.7117 | 61.77% [59.34%, 64.38%] | **0.7003** [0.6711, 0.7323] | Majority Acc: 66.47% / 49.31% |
 
 ---
 

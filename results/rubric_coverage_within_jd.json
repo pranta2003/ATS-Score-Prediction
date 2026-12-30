@@ -1,0 +1,77 @@
+{
+  "protocol": "S2_cold_jd within-JD Good-vs-No-Fit AUC (post-hoc cleaned-vocabulary coverage control)",
+  "eligibility_rule": "JDs with >= 5 candidates, >= 1 Good Fit, and >= 1 No Fit (matches results/missing_statistics.json; 1 JD with 0 extracted JD skills receives coverage=0.0 -> AUC=0.5)",
+  "num_eligible_jds": 137,
+  "bootstrap": {
+    "method": "JD-level cluster bootstrap of mean per-JD AUC",
+    "n_boot": 1000,
+    "seed": 42,
+    "single_model_ci_source": "results/missing_statistics.json (within_jd_ranking.S2_cold_jd)"
+  },
+  "source_artifacts": {
+    "full_model_oof": "results/c5_lightgbm_oof_predictions.parquet",
+    "resume_only_oof": "cache/s2_resume_only_oof_probs_cac23ebfee4b.npy",
+    "missing_statistics": "results/missing_statistics.json",
+    "skills_vocab": "data/skills_vocab.txt"
+  },
+  "within_jd_auc": {
+    "cleaned_vocab_coverage": {
+      "mean": 0.6942,
+      "ci95_of_mean": [
+        0.6617,
+        0.728
+      ]
+    },
+    "plain_resume_skill_count": {
+      "mean": 0.5917,
+      "ci95_of_mean": [
+        0.5558,
+        0.6274
+      ]
+    },
+    "resume_word_count": {
+      "mean": 0.4267,
+      "ci95_of_mean": [
+        0.3894,
+        0.4657
+      ]
+    },
+    "resume_only_lightgbm": {
+      "mean": 0.6662,
+      "ci95_of_mean": [
+        0.6272,
+        0.7063
+      ]
+    },
+    "full_t2_dense_lightgbm": {
+      "mean": 0.7524,
+      "ci95_of_mean": [
+        0.7172,
+        0.785
+      ]
+    }
+  },
+  "paired_delta_auc": {
+    "coverage_minus_plain_skill_count": {
+      "mean": 0.1026,
+      "ci95_of_mean": [
+        0.0586,
+        0.1506
+      ]
+    },
+    "coverage_minus_resume_only_lightgbm": {
+      "mean": 0.028,
+      "ci95_of_mean": [
+        -0.0258,
+        0.0815
+      ]
+    },
+    "coverage_minus_full_lightgbm": {
+      "mean": -0.0582,
+      "ci95_of_mean": [
+        -0.0998,
+        -0.0195
+      ]
+    }
+  }
+}

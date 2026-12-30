@@ -49,13 +49,13 @@ This file compiles every quantitative claim and metric reported across `docs/PAP
 - Binary Good vs No-Fit AUC: 0.4807
 - Within-JD Ranking AUC: 0.5045
 - Behavioral checks passing: Determinism=True, Tailoring=True, Keyword Stuffing Cap=True, JD Swap Sensitivity=True
-- **Post-Hoc Cleaned-Vocabulary Coverage Control (S2 Within-JD Ranking from saved OOF predictions `results/c5_lightgbm_oof_predictions.parquet` & `cache/s2_resume_only_oof_probs_cac23ebfee4b.npy`, 1,000 JD-bootstrap resamples, `seed=42`, 137 eligible JDs matching `results/missing_statistics.json`)**:
-  - JD-relative cleaned-vocabulary coverage AUC: `0.6942` `[0.6617, 0.7280]` (136 JDs with >=1 extracted JD skill: `0.6957` `[0.6625, 0.7296]`)
+- **Post-Hoc Cleaned-Vocabulary Coverage Control (`results/rubric_coverage_within_jd.json` & `results/missing_statistics.json`, S2 Within-JD Ranking, 137 eligible JDs with len >= 5, has_good, has_nofit, 1,000 JD-bootstrap resamples, `seed=42`)**:
+  - JD-relative cleaned-vocabulary coverage AUC: `0.6942` `[0.6617, 0.7280]`
   - Plain resume skill count AUC: `0.5917` `[0.5558, 0.6274]`; Resume word count AUC: `0.4267` `[0.3894, 0.4657]`
-  - Resume-only LightGBM AUC (S2 saved OOF): `0.6662` `[0.6265, 0.7071]`; Full T2 Dense LightGBM AUC (S2 saved OOF): `0.7524` `[0.7162, 0.7879]`
+  - Resume-only LightGBM AUC (`results/missing_statistics.json`): `0.6662` `[0.6272, 0.7063]`; Full T2 Dense LightGBM AUC (`results/missing_statistics.json`): `0.7524` `[0.7172, 0.7850]`
   - Paired `(coverage - plain skill count)`: `+0.1026` `[+0.0586, +0.1506]` (excludes 0)
-  - Paired `(coverage - resume-only LightGBM)`: `+0.0280` `[-0.0258, +0.0815]` (includes 0; 136-JD subset: `+0.0300` `[-0.0244, +0.0814]`, includes 0)
-  - Paired `(coverage - full T2 Dense LightGBM)`: `-0.0582` `[-0.0998, -0.0195]` (excludes 0; 136-JD subset: `-0.0563` `[-0.0961, -0.0159]`, excludes 0)
+  - Paired `(coverage - resume-only LightGBM)`: `+0.0280` `[-0.0258, +0.0815]` (includes 0)
+  - Paired `(coverage - full T2 Dense LightGBM)`: `-0.0582` `[-0.0998, -0.0195]` (excludes 0)
 
 ## 6. Truncation and Latency Characteristics
 - Text truncation threshold: `SentenceTransformer.encode(text)` encodes up to the first 256 WordPiece tokens per document (no chunk-pooling); both bi-encoder (~256 + 256) and cross-encoder (512 pair) see roughly the first 500 tokens.
@@ -70,10 +70,11 @@ This file compiles every quantitative claim and metric reported across `docs/PAP
 - Pre-registration: `docs/PREREG_BINARY.md`, `docs/PREREG_BINARY_S3.md`, and `docs/PREREG_AMENDMENTS.md`; Config tags (`docs/MODEL_CONFIGS.md`): S1/S2 OOF uses **Config B** (`300/6`, `results/binary_tasks_results.json`, `n=8,000`), S3 uses **Config A** (`200/5`, `results/s3_binary_tasks_results.json`, `results/s3_predictions.parquet`, `n=3,610`; Phase 13 Steps 1–3 NOT RUN by user decision).
 - Primary binary score: `P(Good Fit)` for `task2_good_vs_nofit` and `P(Potential Fit) + P(Good Fit)` for `task3_fit_vs_nofit`; conditional-normalized `P(Good)/(P(No)+P(Good))` is reported as secondary (`Cond-Norm AUC`).
 
-| Scenario | Config Tag | Source Artifact | Scope |
+| Scenario | Config | Source Artifact | Scope |
 |---|---|---|---|
-| **S1 / S2** | **B** (`300/6`) | `results/binary_tasks_results.json` | 5-fold OOF (`n=8,000`) |
-| **S3** | **A** (`200/5`) | `results/s3_binary_tasks_results.json` | 20-seed pooled (`n=3,610`) |
+| **S1 (Cold-Resume)** | **B** (`300/6`) | `results/binary_tasks_results.json` | 5-fold OOF (`n=8,000`) |
+| **S2 (Cold-JD)** | **B** (`300/6`) | `results/binary_tasks_results.json` | 5-fold OOF (`n=8,000`) |
+| **S3 (Double-Cold)** | **A** (`200/5`) | `results/s3_binary_tasks_results.json` | 20-seed pooled (`n=3,610`) |
 
 - **S1 (Cold Resume, cluster-bootstrap by `resume_id`)**:
   - `task1_3class` (`n=8,000`): LightGBM Acc = `0.6650` [0.6435, 0.6860], BalAcc = `0.6342` [0.6079, 0.6580], Macro-F1 = `0.6385` [0.6130, 0.6627], Primary ROC-AUC = `0.8351` [0.8170, 0.8526] | JD-Prior Acc = `0.6006` [0.5774, 0.6230], BalAcc = `0.5833`, Macro-F1 = `0.5770`, Primary ROC-AUC = `0.7778` | Paired `(Model - JD-Prior)`: $\Delta$Acc = `+0.0644` [0.0493, 0.0792], $\Delta$AUC = `+0.0573` [0.0433, 0.0725] | Majority Acc = `0.5000`
