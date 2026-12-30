@@ -319,4 +319,24 @@ def test_normalize_extracted_text_is_idempotent():
     assert n1 == n2
 
 
+def test_normalize_preserves_hyphen_newline_for_non_pdf(tmp_path):
+    """Regression test for B04 train/serve skew: non-PDF normalization must not merge hyphen-newline tokens."""
+    from src.ats.serving.parse import _repair_pdf_soft_hyphens
+
+    raw = "VLCT for IC Testing-\n   ATE\n   Programming Languages"
+    norm, _ = normalize_extracted_text(raw)
+    assert "TestingATE" not in norm
+    assert "Testing-\nATE" in norm
+
+    # TXT upload must match pasted normalization without merging tokens
+    txt_file = tmp_path / "cv.txt"
+    txt_file.write_text(raw, encoding="utf-8")
+    txt_out, _ = validate_and_extract_text(txt_file)
+    assert txt_out == norm
+
+    # PDF-only helper still repairs line-wrap soft hyphens
+    repaired = _repair_pdf_soft_hyphens("Experi-\nence in Python")
+    assert "Experience in Python" in repaired
+
+
 

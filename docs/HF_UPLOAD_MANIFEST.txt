@@ -13,10 +13,10 @@ a33bf5966fdeba5c53d9a1d340a2577f2cdbd1325f006ce7e8dadf68924ef8ef         274  re
 ac5a5fdc980a5bb1291468c973dba11346af153f550b760fb9facad8b267e87d          40  src/ats/__init__.py
 fa6be9d2423bbb6d61110bfe6e77568301cb11370c6d0f55413639c7fd31a2a0        9365  src/ats/rubric.py
 c5b0fa961daeb6f0b59310d116728bcf5342e3fa418d88a077eff472ac14b2f0         825  src/ats/serving/__init__.py
-40f76f38e2ff467e7e3525c7d3ff193aacc135c5ff3417b4d1fdd4bea411a88b       12378  src/ats/serving/parse.py
+f9c6b5be6c7359d7e85f9bf89ab12c6baf1f4a7b1ab23ab6e9ee8c7a0020a704       12667  src/ats/serving/parse.py
 e71d25f915cbaeeb020ac34bbc0a0f9aca0239995c09faf7b7fe5506e6c60930       12461  src/ats/serving/pipeline.py
 109fc57336bc384138510a8b9f8a579363ff5c7478f7f81d763313ca3ab242a6        2259  src/ats/serving/skills.py
 
 # Total files: 14
-# Total size_bytes: 3184694
+# Total size_bytes: 3184983
 # Privacy/Data Audit: 0 dataset files (.csv/.parquet), 0 credentials/tokens, 0 real CV texts (only synthetic sample strings in pipeline.py).
