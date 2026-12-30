@@ -2,15 +2,15 @@
 
 **Branch:** `docs/cleanup-plan`  
 **Date:** 2026-12-30  
-**Scope:** Complete classification of all **228** tracked files on `docs/cleanup-plan` (after merging `chore/phase14` and adding `docs/RELEASE_CHECKLIST.md`) plus the **11** additional tracked files on `feat/app-ui` (**239** combined tracked paths after PR #32 + PR #33 merge), **1** intentionally ignored-but-tracked file (`data/skills_vocab.txt`, force-tracked inside gitignored `data/`), all untracked/ignored local directories, external Phase 1/Downloads artifacts, and open PRs/branches.
+**Scope:** Complete classification of all **230** tracked files on `docs/cleanup-plan` (after merging `chore/phase14` and adding `docs/RELEASE_CHECKLIST.md`, `scripts/compute_rubric_coverage_within_jd.py`, and `results/rubric_coverage_within_jd.json`) plus the **11** additional tracked files on `feat/app-ui` (**241** combined tracked paths after PR #32 + PR #33 merge), **1** intentionally ignored-but-tracked file (`data/skills_vocab.txt`, force-tracked inside gitignored `data/`), all untracked/ignored local directories, external Phase 1/Downloads artifacts, and open PRs/branches.
 
 > **Verification Guarantee:** Nothing required by `pytest -m "not heavy"`, `python scripts/make_all.py`, GitHub Actions CI (`.github/workflows/python-app.yml`, `.github/workflows/heavy-tests.yml`), or `scripts/build_space.py` is listed under `DELETE`. No deletions have been executed.
 
 ---
 
-## 1. Complete Classification of All 239 Tracked Paths
+## 1. Complete Classification of All 241 Tracked Paths
 
-### A. `KEEP-core` (Must Never Be Deleted — 145 Tracked Files)
+### A. `KEEP-core` (Must Never Be Deleted — 146 Tracked Files)
 - **Root config & serving (8 files):** `.gitattributes`, `.gitignore`, `.python-version`, `README.md`, `app.py`, `pytest.ini`, `requirements.txt`, `requirements-dev.txt`
 - **Local git hooks (1 file):** `.githooks/pre-push` (installed via `scripts/install_hooks.bat`; enforces fast `pytest -m "not heavy"` before push)
 - **CI workflows (2 files):** `.github/workflows/python-app.yml`, `.github/workflows/heavy-tests.yml`
@@ -21,7 +21,7 @@
 - **Tests (`tests/` — 18 files):** `conftest.py`, `test_adapters.py`, `test_app_qa.py`, `test_artifact_manifest.py`, `test_c2_ablation.py`, `test_c5_feature_ablation.py`, `test_ce_study.py`, `test_claims.py`, `test_cross_encoder.py`, `test_experiment_runner.py`, `test_feature_parity.py`, `test_gradio_smoke.py`, `test_judge_packet.py`, `test_kaggle_bridge.py`, `test_rubric_scorer.py`, `test_rubric_validation.py`, `test_serving_parser.py`, `test_t3_features.py`
 - **Split IDs (`splits/` — 6 files):** `c5_S2_seed42.json`, `c5_S2_seed43.json`, `c5_S2_seed44.json`, `c5_S3_seed42.json`, `c5_S3_seed43.json`, `c5_S3_seed44.json`
 - **Configs (`configs/` — 10 files):** `c2_ablation.yaml`, `c5_feature_ablation.yaml`, `c5_s1_lightgbm.yaml`, `c5_s2_lightgbm.yaml`, `c5_s3_lightgbm.yaml`, `ce_study.yaml`, `cross_encoder_suite.yaml`, `j1_sweep.yaml`, `leakage_comparison.yaml`, `smoke_test.yaml`
-- **Scripts (`scripts/` — 35 kept files; 1 archived below):** `audit_adapter_counts.py`, `build_benchmark_summary.py`, `build_skills_vocab.py`, `build_space.py`, `compare_j1_rerun.py`, `compute_binary_tasks.py`, `compute_missing_statistics.py`, `compute_s3_binary_tasks.py`, `evaluate_like_for_like_biencoder.py`, `generate_paper_numbers.py`, `generate_readme.py`, `install_hooks.bat`, `kaggle_probe_script.py`, `kaggle_run.py`, `make_all.py`, `make_figures.py`, `make_judge_packet.py`, `reconcile_and_rerun_control.py`, `render_report_tables.py`, `run_app_local.bat` *(on `feat/app-ui`)*, `run_c2_ablation.py`, `run_c5_feature_ablation.py`, `run_cross_encoder_study.py`, `run_cross_encoder_suite.py`, `run_experiment.py`, `run_j1_sweep.py`, `run_leakage_comparison.py`, `run_s3_predictions.py`, `run_triage_audit.py`, `test_rubric_weights.py`, `train_cross_encoder.py`, `train_final_model.py`, `update_paper_numbers_binary.py`, `validate_rubric.py`, `verify_c5.py`
+- **Scripts (`scripts/` — 36 kept files; 1 archived below):** `audit_adapter_counts.py`, `build_benchmark_summary.py`, `build_skills_vocab.py`, `build_space.py`, `compare_j1_rerun.py`, `compute_binary_tasks.py`, `compute_missing_statistics.py`, `compute_rubric_coverage_within_jd.py`, `compute_s3_binary_tasks.py`, `evaluate_like_for_like_biencoder.py`, `generate_paper_numbers.py`, `generate_readme.py`, `install_hooks.bat`, `kaggle_probe_script.py`, `kaggle_run.py`, `make_all.py`, `make_figures.py`, `make_judge_packet.py`, `reconcile_and_rerun_control.py`, `render_report_tables.py`, `run_app_local.bat` *(on `feat/app-ui`)*, `run_c2_ablation.py`, `run_c5_feature_ablation.py`, `run_cross_encoder_study.py`, `run_cross_encoder_suite.py`, `run_experiment.py`, `run_j1_sweep.py`, `run_leakage_comparison.py`, `run_s3_predictions.py`, `run_triage_audit.py`, `test_rubric_weights.py`, `train_cross_encoder.py`, `train_final_model.py`, `update_paper_numbers_binary.py`, `validate_rubric.py`, `verify_c5.py`
 - **Documentation & QA evidence (`docs/` — 35 files):**
   - Core docs & governance (20 files): `ARTIFACT_VERIFICATION.txt`, `CI_DIAGNOSIS.md`, `CLEANUP_PLAN.md`, `HF_SPACES_GUIDE.md`, `HF_UPLOAD_MANIFEST.txt` *(on `feat/app-ui`)*, `KAGGLE_PROBE.md`, `KAGGLE_RUNS.md`, `MISSING_STATISTICS.md`, `MODEL_CONFIGS.md`, `PAPER_CORRECTIONS.md`, `PAPER_OUTLINE.md`, `PREREG_AMENDMENTS.md`, `PREREG_BINARY.md`, `PREREG_BINARY_S3.md`, `QA_REPORT.md` *(on `feat/app-ui`)*, `RELATED_RESULTS.md`, `RELEASE_CHECKLIST.md`, `RENDER_DIAGNOSIS.md`, `REPRODUCE.md`, `TIMING_ANALYSIS.md`
   - QA logs (1 file, on `feat/app-ui`): `docs/qa_logs/qa_results.json`
@@ -29,14 +29,14 @@
 - **Repro notebook (`notebooks/` — 1 file):** `notebooks/reproduce_paper_results.ipynb`
 - **External credentials (outside repo):** `C:\Users\Hp\.kaggle` (`access_token`, `credentials.json`) — **NEVER delete**
 
-### B. `KEEP-results` (Cited by `PAPER_NUMBERS.md`, `JUDGE_PACKET.md`, or `ARTIFACT_MANIFEST.json` — 91 Tracked Files)
+### B. `KEEP-results` (Cited by `PAPER_NUMBERS.md`, `JUDGE_PACKET.md`, or `ARTIFACT_MANIFEST.json` — 92 Tracked Files)
 - **`reports/` (36 files):**
   - Markdown reports (11): `C2_RUBRIC_ABLATION.md`, `C5_FEATURE_ABLATION.md`, `C5_VERIFICATION.md`, `CROSS_ENCODER.md`, `DATASET_TRIAGE.md`, `JUDGE_PACKET.md`, `LEAKAGE_COMPARISON.md`, `MISSING_STATISTICS.md`, `PAPER_NUMBERS.md`, `PHASE3_REPORT.md`, `T3_INVESTIGATION.md`
   - Result JSONs (12): `c2_ablation_results.json`, `c5_feature_ablation_results.json`, `c5_verification_results.json`, `ce_vs_bi_results.json`, `cross_encoder_results.json`, `j1_sweep_results.json`, `legacy_baseline.json`, `like_for_like_biencoder.json`, `memory_benchmark_results.json`, `probe_cpu_results.json`, `probe_results.json`, `rubric_validation_results.json`
   - Triage JSONs (`reports/triage_results/` — 9): `c1.json`, `c2.json`, `c3.json`, `c4.json`, `c5.json`, `control.json`, `control_c5_reconciliation.json`, `control_direct_classification.json`, `cross_dataset_overlap.json`
   - Figures (`reports/figures/` — 4): `fig1_generalization_hierarchy.png`, `fig2_feature_ablation.png`, `fig3_calibration_reliability.png`, `fig4_token_truncation_distribution.png`
-- **`results/` (55 tracked files):**
-  - Top-level committed result artifacts (8): `binary_tasks_results.json`, `c5_leakage_oof_predictions.parquet`, `c5_lightgbm_oof_predictions.parquet`, `leakage_comparison_results.json`, `missing_statistics.json`, `s3_binary_tasks_results.json`, `s3_predictions.parquet`, `s3_predictions_summary.json`
+- **`results/` (56 tracked files):**
+  - Top-level committed result artifacts (9): `binary_tasks_results.json`, `c5_leakage_oof_predictions.parquet`, `c5_lightgbm_oof_predictions.parquet`, `leakage_comparison_results.json`, `missing_statistics.json`, `rubric_coverage_within_jd.json`, `s3_binary_tasks_results.json`, `s3_predictions.parquet`, `s3_predictions_summary.json`
   - Experiment subfolders (47 files): `c2_ablation/*` (2), `c5_feature_ablation/*` (4), `c5_s1_cold_resume_lightgbm_13521e38/*` (5), `c5_s1_cold_resume_lightgbm_1715b3d0/*` (5), `ce_vs_bi/*` (3), `cross_encoder/*` (5), `j1_sweep/*` (1), `j1_sweep_rerun/*` (22)
 
 ### C. `ARCHIVE` (Move to `legacy/` — Only After PRs #32, #33, and #31 Merge; 3 Tracked Files)
