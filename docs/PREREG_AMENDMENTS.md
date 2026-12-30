@@ -41,3 +41,17 @@ This document records every post-registration change made to the binary evaluati
 | **Paired difference CIs (`Model - Prior` / `Model - Majority`)** | Not specified in original preregs | Added 1,000-resample paired cluster-bootstrap CIs for $\Delta$Acc and $\Delta$AUC | **Additive (`2026-12-26`, `ab390f1a` / `1569c558`)** |
 | **S3 majority baseline on Tasks 2 & 3** | "Per-seed training-set mode" (3-class mode) | One-hot encoding of per-seed 3-class mode (`maj_pred` = `No Fit` in all seeds), yielding `66.47%` Acc on Task 2 (`n=2,678`) and `49.31%` Acc on Task 3 (`n=3,610`) | Implementation detail documented |
 | **Underlying LightGBM config** | `PREREG_BINARY.md` did not state OOF config (OOF used Config B `300/6`); `PREREG_BINARY_S3.md` specified Config A (`200/5`) | S1/S2 OOF uses Config B (`300/6`); S3 uses Config A (`200/5`). Disclosed in [`docs/MODEL_CONFIGS.md`](MODEL_CONFIGS.md). | Cross-referenced |
+
+---
+
+## Pre-Registration Timing Evidence (`git log --follow --date=iso`)
+
+Chronological commit record verifying that each pre-registration file was committed **before** its corresponding result artifacts were first added:
+
+| Event | File | Commit SHA | Commit Timestamp (ISO 8601) | Commit Subject |
+|---|---|---|---|---|
+| **1. S1/S2 Prereg Committed** | `docs/PREREG_BINARY.md` | `cdc9265a97e8ddbe6f41be867bdbdabdc94c5c70` | `2026-12-26 07:03:40 +0600` | `docs(prereg): pre-register binary tasks (Good-vs-No-Fit, Fit-vs-No-Fit) before computation` |
+| **2. S1/S2 Results First Added** | `results/binary_tasks_results.json` | `6f567286b55f3d7f14056745f5771f1760c6c744` | `2026-12-26 07:24:11 +0600` | `feat(binary): compute pre-registered binary tasks with CIs and add RELATED_RESULTS.md` |
+| **3. S3 Prereg Committed** | `docs/PREREG_BINARY_S3.md` | `d01cbdca7a6af1aa48bd8ecd6818957454101c6a` | `2026-12-26 10:55:09 +0600` | `docs(prereg): pre-register S3 binary evaluation and add S3 prediction script` |
+| **4. S3 Predictions & Results First Added** | `results/s3_predictions.parquet`, `results/s3_binary_tasks_results.json` | `84b16a5e838066ca7316aadb42822be29b53b5d2` | `2026-12-26 11:23:28 +0600` | `feat(s3): add S3 binary results, reconciliation table, paired CIs, and CI trigger on chore/phase14` |
+| **5. Amendment Pointers Added** | `docs/PREREG_BINARY.md`, `docs/PREREG_BINARY_S3.md` | `ce4b180511ebe3ed041846761e2a68a34ec9b6b6` | `2026-12-30 02:42:18 +0600` | `docs: disclose LightGBM configs, log prereg amendments, verify related results, refine outline & README` |

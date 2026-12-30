@@ -100,11 +100,13 @@ An empirical audit and calibrated 3-class resume–job-description fit prototype
 
 ## Three-Scenario 3-Class Results (Canonical J1, `reports/j1_sweep_results.json`)
 
-| Scenario | LightGBM Acc (95% CI) | Macro-F1 | Macro ROC-AUC | Majority Baseline | Entity-Prior Baseline |
-|---|---|---|---|---|---|
-| **S1: Cold-Resume** (5-fold `resume_id`) | **{_pct(s1_lgb['accuracy'])}** {_ci_pct(s1_lgb['ci_95_accuracy'])} | {_pct(s1_lgb['macro_f1'])} | {_f4(s1_lgb['macro_roc_auc'])} | {_pct(s1_maj['accuracy'])} | JD-Prior: {_pct(s1_jdp['accuracy'])} {_ci_pct(s1_jdp['ci_95_accuracy'])} |
-| **S2: Cold-JD** (5-fold `jd_id`) | **{_pct(s2_lgb['accuracy'])}** {_ci_pct(s2_lgb['ci_95_accuracy'])} | {_pct(s2_lgb['macro_f1'])} | {_f4(s2_lgb['macro_roc_auc'])} | {_pct(s2_maj['accuracy'])} | Resume-Prior: {_pct(s2_rsp['accuracy'])} {_ci_pct(s2_rsp['ci_95_accuracy'])} |
-| **S3: Double-Cold** (20 disjoint seeds) | **{_pct(s3_lgb['accuracy'])}** {_ci_pct(s3_lgb['ci_95_accuracy'])} | {_pct(s3_lgb['macro_f1'])} | {_f4(s3_lgb['macro_roc_auc'])} | {_pct(s3_maj['accuracy'])} | Undefined (both unseen) |
+Config tags ([`docs/MODEL_CONFIGS.md`](docs/MODEL_CONFIGS.md)): **A** = LightGBM `200/5`, **B** = LightGBM `300/6`.
+
+| Scenario | Config | LightGBM Acc (95% CI) | Macro-F1 | Macro ROC-AUC | Majority Baseline | Entity-Prior Baseline |
+|---|---|---|---|---|---|---|
+| **S1: Cold-Resume** (5-fold `resume_id`) | **A** | **{_pct(s1_lgb['accuracy'])}** {_ci_pct(s1_lgb['ci_95_accuracy'])} | {_pct(s1_lgb['macro_f1'])} | {_f4(s1_lgb['macro_roc_auc'])} | {_pct(s1_maj['accuracy'])} | JD-Prior: {_pct(s1_jdp['accuracy'])} {_ci_pct(s1_jdp['ci_95_accuracy'])} |
+| **S2: Cold-JD** (5-fold `jd_id`) | **A** | **{_pct(s2_lgb['accuracy'])}** {_ci_pct(s2_lgb['ci_95_accuracy'])} | {_pct(s2_lgb['macro_f1'])} | {_f4(s2_lgb['macro_roc_auc'])} | {_pct(s2_maj['accuracy'])} | Resume-Prior: {_pct(s2_rsp['accuracy'])} {_ci_pct(s2_rsp['ci_95_accuracy'])} |
+| **S3: Double-Cold** (20 disjoint seeds) | **A** | **{_pct(s3_lgb['accuracy'])}** {_ci_pct(s3_lgb['ci_95_accuracy'])} | {_pct(s3_lgb['macro_f1'])} | {_f4(s3_lgb['macro_roc_auc'])} | {_pct(s3_maj['accuracy'])} | Undefined (both unseen) |
 
 ---
 
@@ -112,11 +114,11 @@ An empirical audit and calibrated 3-class resume–job-description fit prototype
 
 Primary score: `P(Good Fit)` for Good-vs-No-Fit (`Potential Fit` excluded) and `P(Potential Fit) + P(Good Fit)` for Fit-vs-No-Fit. Conditional-normalized `P(Good)/(P(No)+P(Good))` is shown as secondary (`Cond-Norm`). Post-registration amendments are documented in [`docs/PREREG_AMENDMENTS.md`](docs/PREREG_AMENDMENTS.md).
 
-| Scenario | Good vs No Fit Acc (95% CI) | Good vs No Fit Primary AUC (95% CI) | Cond-Norm AUC (sec) | Fit vs No Fit Acc (95% CI) | Fit vs No Fit AUC (95% CI) | Baseline Reference |
-|---|---|---|---|---|---|---|
-| **S1 (Cold-Resume, n=8k)** | {_pct(b_s1_t2['accuracy']['mean'])} {_ci_pct(b_s1_t2['accuracy']['ci95'])} | **{_f4(b_s1_t2['roc_auc']['mean'])}** {_ci4(b_s1_t2['roc_auc']['ci95'])} | {_f4(b_s1_t2['roc_auc_conditional_secondary']['mean'])} | {_pct(b_s1_t3['accuracy']['mean'])} {_ci_pct(b_s1_t3['accuracy']['ci95'])} | **{_f4(b_s1_t3['roc_auc']['mean'])}** {_ci4(b_s1_t3['roc_auc']['ci95'])} | JD-Prior AUC: {_f4(b_s1_p2['roc_auc']['mean'])} / {_f4(b_s1_p3['roc_auc']['mean'])} |
-| **S2 (Cold-JD, n=8k)** | {_pct(b_s2_t2['accuracy']['mean'])} {_ci_pct(b_s2_t2['accuracy']['ci95'])} | **{_f4(b_s2_t2['roc_auc']['mean'])}** {_ci4(b_s2_t2['roc_auc']['ci95'])} | {_f4(b_s2_t2['roc_auc_conditional_secondary']['mean'])} | {_pct(b_s2_t3['accuracy']['mean'])} {_ci_pct(b_s2_t3['accuracy']['ci95'])} | **{_f4(b_s2_t3['roc_auc']['mean'])}** {_ci4(b_s2_t3['roc_auc']['ci95'])} | Resume-Prior AUC: {_f4(b_s2_p2['roc_auc']['mean'])} / {_f4(b_s2_p3['roc_auc']['mean'])} |
-| **S3 (Double-Cold, 20-seed)** | {_pct(b_s3_t2['accuracy']['mean'])} {_ci_pct(b_s3_t2['accuracy']['ci95'])} | **{_f4(b_s3_t2['roc_auc']['mean'])}** {_ci4(b_s3_t2['roc_auc']['ci95'])} | {_f4(b_s3_t2['roc_auc_conditional_secondary']['mean'])} | {_pct(b_s3_t3['accuracy']['mean'])} {_ci_pct(b_s3_t3['accuracy']['ci95'])} | **{_f4(b_s3_t3['roc_auc']['mean'])}** {_ci4(b_s3_t3['roc_auc']['ci95'])} | Majority Acc: {_pct(b_s3_m2['accuracy']['mean'])} / {_pct(b_s3_m3['accuracy']['mean'])} |
+| Scenario | Config | Good vs No Fit Acc (95% CI) | Good vs No Fit Primary AUC (95% CI) | Cond-Norm AUC (sec) | Fit vs No Fit Acc (95% CI) | Fit vs No Fit AUC (95% CI) | Baseline Reference |
+|---|---|---|---|---|---|---|---|
+| **S1 (Cold-Resume, n=8k)** | **B** | {_pct(b_s1_t2['accuracy']['mean'])} {_ci_pct(b_s1_t2['accuracy']['ci95'])} | **{_f4(b_s1_t2['roc_auc']['mean'])}** {_ci4(b_s1_t2['roc_auc']['ci95'])} | {_f4(b_s1_t2['roc_auc_conditional_secondary']['mean'])} | {_pct(b_s1_t3['accuracy']['mean'])} {_ci_pct(b_s1_t3['accuracy']['ci95'])} | **{_f4(b_s1_t3['roc_auc']['mean'])}** {_ci4(b_s1_t3['roc_auc']['ci95'])} | JD-Prior AUC: {_f4(b_s1_p2['roc_auc']['mean'])} / {_f4(b_s1_p3['roc_auc']['mean'])} |
+| **S2 (Cold-JD, n=8k)** | **B** | {_pct(b_s2_t2['accuracy']['mean'])} {_ci_pct(b_s2_t2['accuracy']['ci95'])} | **{_f4(b_s2_t2['roc_auc']['mean'])}** {_ci4(b_s2_t2['roc_auc']['ci95'])} | {_f4(b_s2_t2['roc_auc_conditional_secondary']['mean'])} | {_pct(b_s2_t3['accuracy']['mean'])} {_ci_pct(b_s2_t3['accuracy']['ci95'])} | **{_f4(b_s2_t3['roc_auc']['mean'])}** {_ci4(b_s2_t3['roc_auc']['ci95'])} | Resume-Prior AUC: {_f4(b_s2_p2['roc_auc']['mean'])} / {_f4(b_s2_p3['roc_auc']['mean'])} |
+| **S3 (Double-Cold, 20-seed)** | **A** | {_pct(b_s3_t2['accuracy']['mean'])} {_ci_pct(b_s3_t2['accuracy']['ci95'])} | **{_f4(b_s3_t2['roc_auc']['mean'])}** {_ci4(b_s3_t2['roc_auc']['ci95'])} | {_f4(b_s3_t2['roc_auc_conditional_secondary']['mean'])} | {_pct(b_s3_t3['accuracy']['mean'])} {_ci_pct(b_s3_t3['accuracy']['ci95'])} | **{_f4(b_s3_t3['roc_auc']['mean'])}** {_ci4(b_s3_t3['roc_auc']['ci95'])} | Majority Acc: {_pct(b_s3_m2['accuracy']['mean'])} / {_pct(b_s3_m3['accuracy']['mean'])} |
 
 ---
 

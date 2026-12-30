@@ -76,23 +76,23 @@ To protect developer workstation constraints (4-thread Intel i5, 8 GB RAM, no GP
 
 Evaluated across 8,000 pairs, 643 resumes, 351 JDs with 20 independent seeds under S3 and 5-fold GroupKFold under S1 and S2 (source: `reports/j1_sweep_results.json`):
 
-| Split Scenario | Model Architecture | Accuracy (95% CI) | Macro-F1 | Macro ROC-AUC | Execution Time |
-|---|---|---|---|---|---|
-| **S1: Cold-Resume** | Baseline (Majority) | 50.00% [47.89%, 52.29%] | 22.22% | 0.5000 | 0.14s |
-|  | Baseline (JD Marginal Prior) | 60.21% [57.99%, 62.46%] | 58.04% | 0.7741 | 1.05s |
-|  | Baseline (Resume Marginal Prior) | 50.00% [47.89%, 52.29%] | 22.22% | 0.4831 | 1.96s |
-|  | Logistic Regression | 62.64% [60.85%, 64.50%] | 59.97% | 0.7945 | 137.10s |
-|  | **LightGBM** | 66.03% [63.75%, 68.37%] | 63.13% | 0.8317 | 839.47s |
-|  | XGBoost | 65.26% [63.01%, 67.30%] | 62.09% | 0.8267 | 1751.22s |
-| **S2: Cold-JD** | Baseline (Majority) | 50.00% [47.92%, 52.45%] | 22.22% | 0.5000 | 0.13s |
-|  | Baseline (Resume Marginal Prior) | 49.35% [47.37%, 51.58%] | 41.47% | 0.6319 | 1.84s |
-|  | Logistic Regression | 54.23% [52.06%, 56.51%] | 46.30% | 0.6881 | 127.87s |
-|  | **LightGBM** | 55.45% [53.36%, 57.89%] | 43.84% | 0.7267 | 852.13s |
-|  | XGBoost | 55.21% [52.94%, 57.60%] | 42.96% | 0.7230 | 1800.71s |
-| **S3: Double-Cold (20 Seeds)** | Baseline (Majority) | 49.23% [36.90%, 59.14%] | 21.93% | 0.5000 | 0.56s |
-|  | Logistic Regression | 51.27% [41.28%, 62.29%] | 43.10% | 0.6541 | 97.66s |
-|  | **LightGBM** | 51.15% [39.21%, 63.38%] | 37.51% | 0.6691 | 654.36s |
-|  | XGBoost | 51.33% [39.27%, 62.69%] | 37.89% | 0.6678 | 1383.03s |
+| Split Scenario | Model Architecture | Config | Accuracy (95% CI) | Macro-F1 | Macro ROC-AUC | Execution Time |
+|---|---|---|---|---|---|---|
+| **S1: Cold-Resume** | Baseline (Majority) | — | 50.00% [47.89%, 52.29%] | 22.22% | 0.5000 | 0.14s |
+|  | Baseline (JD Marginal Prior) | — | 60.21% [57.99%, 62.46%] | 58.04% | 0.7741 | 1.05s |
+|  | Baseline (Resume Marginal Prior) | — | 50.00% [47.89%, 52.29%] | 22.22% | 0.4831 | 1.96s |
+|  | Logistic Regression | — | 62.64% [60.85%, 64.50%] | 59.97% | 0.7945 | 137.10s |
+|  | **LightGBM** | **A** | 66.03% [63.75%, 68.37%] | 63.13% | 0.8317 | 839.47s |
+|  | XGBoost | — | 65.26% [63.01%, 67.30%] | 62.09% | 0.8267 | 1751.22s |
+| **S2: Cold-JD** | Baseline (Majority) | — | 50.00% [47.92%, 52.45%] | 22.22% | 0.5000 | 0.13s |
+|  | Baseline (Resume Marginal Prior) | — | 49.35% [47.37%, 51.58%] | 41.47% | 0.6319 | 1.84s |
+|  | Logistic Regression | — | 54.23% [52.06%, 56.51%] | 46.30% | 0.6881 | 127.87s |
+|  | **LightGBM** | **A** | 55.45% [53.36%, 57.89%] | 43.84% | 0.7267 | 852.13s |
+|  | XGBoost | — | 55.21% [52.94%, 57.60%] | 42.96% | 0.7230 | 1800.71s |
+| **S3: Double-Cold (20 Seeds)** | Baseline (Majority) | — | 49.23% [36.90%, 59.14%] | 21.93% | 0.5000 | 0.56s |
+|  | Logistic Regression | — | 51.27% [41.28%, 62.29%] | 43.10% | 0.6541 | 97.66s |
+|  | **LightGBM** | **A** | 51.15% [39.21%, 63.38%] | 37.51% | 0.6691 | 654.36s |
+|  | XGBoost | — | 51.33% [39.27%, 62.69%] | 37.89% | 0.6678 | 1383.03s |
 
 *Note on S3 Performance Range: Across evaluated models under S3 (20 seeds), accuracy ranges from **51.15% (LightGBM)** to **51.33% (XGBoost)** [51.27% for Logistic Regression], confirming that all model families converge near the 49.23% majority baseline under double-cold evaluation.*
 
@@ -132,23 +132,23 @@ Evaluated on C5 (8,000 pairs) comparing the exact same Tier 2 Dense + LightGBM a
 
 Evaluated across 8,000 pairs, 643 resumes, 351 JDs (source: `reports/j1_sweep_results.json`):
 
-| Split Scenario | Model Architecture | Accuracy (95% CI) | Macro-F1 | Macro ROC-AUC | Execution Time |
-|---|---|---|---|---|---|
-| **S1: Cold-Resume** | Baseline (Majority) | 50.00% [47.89%, 52.29%] | 22.22% | 0.5000 | 0.14s |
-|  | Baseline (JD Marginal Prior) | 60.21% [57.99%, 62.46%] | 58.04% | 0.7741 | 1.05s |
-|  | Baseline (Resume Marginal Prior) | 50.00% [47.89%, 52.29%] | 22.22% | 0.4831 | 1.96s |
-|  | Logistic Regression | 62.64% [60.85%, 64.50%] | 59.97% | 0.7945 | 137.10s |
-|  | **LightGBM** | 66.03% [63.75%, 68.37%] | 63.13% | 0.8317 | 839.47s |
-|  | XGBoost | 65.26% [63.01%, 67.30%] | 62.09% | 0.8267 | 1751.22s |
-| **S2: Cold-JD** | Baseline (Majority) | 50.00% [47.92%, 52.45%] | 22.22% | 0.5000 | 0.13s |
-|  | Baseline (Resume Marginal Prior) | 49.35% [47.37%, 51.58%] | 41.47% | 0.6319 | 1.84s |
-|  | Logistic Regression | 54.23% [52.06%, 56.51%] | 46.30% | 0.6881 | 127.87s |
-|  | **LightGBM** | 55.45% [53.36%, 57.89%] | 43.84% | 0.7267 | 852.13s |
-|  | XGBoost | 55.21% [52.94%, 57.60%] | 42.96% | 0.7230 | 1800.71s |
-| **S3: Double-Cold (20 Seeds)** | Baseline (Majority) | 49.23% [36.90%, 59.14%] | 21.93% | 0.5000 | 0.56s |
-|  | Logistic Regression | 51.27% [41.28%, 62.29%] | 43.10% | 0.6541 | 97.66s |
-|  | **LightGBM** | 51.15% [39.21%, 63.38%] | 37.51% | 0.6691 | 654.36s |
-|  | XGBoost | 51.33% [39.27%, 62.69%] | 37.89% | 0.6678 | 1383.03s |
+| Split Scenario | Model Architecture | Config | Accuracy (95% CI) | Macro-F1 | Macro ROC-AUC | Execution Time |
+|---|---|---|---|---|---|---|
+| **S1: Cold-Resume** | Baseline (Majority) | — | 50.00% [47.89%, 52.29%] | 22.22% | 0.5000 | 0.14s |
+|  | Baseline (JD Marginal Prior) | — | 60.21% [57.99%, 62.46%] | 58.04% | 0.7741 | 1.05s |
+|  | Baseline (Resume Marginal Prior) | — | 50.00% [47.89%, 52.29%] | 22.22% | 0.4831 | 1.96s |
+|  | Logistic Regression | — | 62.64% [60.85%, 64.50%] | 59.97% | 0.7945 | 137.10s |
+|  | **LightGBM** | **A** | 66.03% [63.75%, 68.37%] | 63.13% | 0.8317 | 839.47s |
+|  | XGBoost | — | 65.26% [63.01%, 67.30%] | 62.09% | 0.8267 | 1751.22s |
+| **S2: Cold-JD** | Baseline (Majority) | — | 50.00% [47.92%, 52.45%] | 22.22% | 0.5000 | 0.13s |
+|  | Baseline (Resume Marginal Prior) | — | 49.35% [47.37%, 51.58%] | 41.47% | 0.6319 | 1.84s |
+|  | Logistic Regression | — | 54.23% [52.06%, 56.51%] | 46.30% | 0.6881 | 127.87s |
+|  | **LightGBM** | **A** | 55.45% [53.36%, 57.89%] | 43.84% | 0.7267 | 852.13s |
+|  | XGBoost | — | 55.21% [52.94%, 57.60%] | 42.96% | 0.7230 | 1800.71s |
+| **S3: Double-Cold (20 Seeds)** | Baseline (Majority) | — | 49.23% [36.90%, 59.14%] | 21.93% | 0.5000 | 0.56s |
+|  | Logistic Regression | — | 51.27% [41.28%, 62.29%] | 43.10% | 0.6541 | 97.66s |
+|  | **LightGBM** | **A** | 51.15% [39.21%, 63.38%] | 37.51% | 0.6691 | 654.36s |
+|  | XGBoost | — | 51.33% [39.27%, 62.69%] | 37.89% | 0.6678 | 1383.03s |
 
 ### 6.1 Feature Tier Ablation on Primary Benchmark (C5)
 
@@ -274,17 +274,17 @@ Source: `reports/ce_vs_bi_results.json` (Kernel: `prantakumerpandit390/ats-c5-sc
 ### 9.1 Binary Task Reformulations (`docs/PREREG_BINARY.md` & `docs/PREREG_BINARY_S3.md`)
 Primary score: `P(Good Fit)` for Good-vs-No-Fit and `P(Potential Fit)+P(Good Fit)` for Fit-vs-No-Fit; conditional-normalized `P(Good)/(P(No)+P(Good))` is secondary. S1/S2 from `results/binary_tasks_results.json` (`n=8,000` OOF); S3 from `results/s3_binary_tasks_results.json` (`n=3,610`, 20-seed Kaggle CPU). Phase 13 Steps 1–3 NOT RUN.
 
-| Scen | Task | Acc (95% CI) | BalAcc | F1 | Primary AUC | Cond-Norm AUC (sec) | Paired $\Delta$ vs Prior (Acc / Primary AUC) |
-|---|---|---|---|---|---|---|---|
-| **S1** | 3-Class (8k) | 0.6650 [0.6435,0.6860] | 0.6342 | 0.6385 | 0.8351 | — | +0.0644 [0.0493,0.0792] / +0.0573 [0.0433,0.0725] |
-| **S1** | Good vs No (6k) | 0.8130 [0.7939,0.8319] | 0.7899 | 0.7897 | 0.8949 | 0.8965 | +0.0428 [0.0294,0.0561] / +0.0461 [0.0353,0.0574] |
-| **S1** | Fit vs No (8k) | 0.7073 [0.6853,0.7275] | 0.7072 | 0.7071 | 0.7869 | — | +0.0676 [0.0497,0.0871] / +0.1031 [0.0841,0.1244] |
-| **S2** | 3-Class (8k) | 0.5559 [0.5335,0.5788] | 0.4497 | 0.4432 | 0.7180 | — | +0.0583 [0.0353,0.0802] / +0.0943 [0.0642,0.1242] |
-| **S2** | Good vs No (6k) | 0.7205 [0.6855,0.7565] | 0.6066 | 0.6031 | 0.7570 | 0.7774 | +0.0598 [0.0234,0.0963] / +0.0981 [0.0426,0.1502] |
-| **S2** | Fit vs No (8k) | 0.6544 [0.6318,0.6750] | 0.6544 | 0.6448 | 0.7585 | — | +0.0429 [0.0132,0.0728] / +0.1041 [0.0816,0.1284] |
-| **S3** | 3-Class (3.61k) | 0.5111 [0.4838,0.5414] | 0.4017 | 0.3814 | 0.6672 | — | vs Maj: +0.0180 [-0.003,0.039] / +0.1672 [0.142,0.195] |
-| **S3** | Good vs No (2.68k) | 0.6882 [0.6449,0.7336] | 0.5646 | 0.5448 | 0.6931 | 0.7117 | vs Maj: +0.0235 [0.005,0.045] / +0.1931 [0.153,0.233] |
-| **S3** | Fit vs No (3.61k) | 0.6177 [0.5934,0.6438] | 0.6195 | 0.6120 | 0.7003 | — | vs Maj: +0.1247 [0.090,0.160] / +0.2003 [0.171,0.232] |
+| Scen | Config | Task | Acc (95% CI) | BalAcc | F1 | Primary AUC | Cond-Norm AUC (sec) | Paired $\Delta$ vs Prior (Acc / Primary AUC) |
+|---|---|---|---|---|---|---|---|---|
+| **S1** | **B** | 3-Class (8k) | 0.6650 [0.6435,0.6860] | 0.6342 | 0.6385 | 0.8351 | — | +0.0644 [0.0493,0.0792] / +0.0573 [0.0433,0.0725] |
+| **S1** | **B** | Good vs No (6k) | 0.8130 [0.7939,0.8319] | 0.7899 | 0.7897 | 0.8949 | 0.8965 | +0.0428 [0.0294,0.0561] / +0.0461 [0.0353,0.0574] |
+| **S1** | **B** | Fit vs No (8k) | 0.7073 [0.6853,0.7275] | 0.7072 | 0.7071 | 0.7869 | — | +0.0676 [0.0497,0.0871] / +0.1031 [0.0841,0.1244] |
+| **S2** | **B** | 3-Class (8k) | 0.5559 [0.5335,0.5788] | 0.4497 | 0.4432 | 0.7180 | — | +0.0583 [0.0353,0.0802] / +0.0943 [0.0642,0.1242] |
+| **S2** | **B** | Good vs No (6k) | 0.7205 [0.6855,0.7565] | 0.6066 | 0.6031 | 0.7570 | 0.7774 | +0.0598 [0.0234,0.0963] / +0.0981 [0.0426,0.1502] |
+| **S2** | **B** | Fit vs No (8k) | 0.6544 [0.6318,0.6750] | 0.6544 | 0.6448 | 0.7585 | — | +0.0429 [0.0132,0.0728] / +0.1041 [0.0816,0.1284] |
+| **S3** | **A** | 3-Class (3.61k) | 0.5111 [0.4838,0.5414] | 0.4017 | 0.3814 | 0.6672 | — | vs Maj: +0.0180 [-0.003,0.039] / +0.1672 [0.142,0.195] |
+| **S3** | **A** | Good vs No (2.68k) | 0.6882 [0.6449,0.7336] | 0.5646 | 0.5448 | 0.6931 | 0.7117 | vs Maj: +0.0235 [0.005,0.045] / +0.1931 [0.153,0.233] |
+| **S3** | **A** | Fit vs No (3.61k) | 0.6177 [0.5934,0.6438] | 0.6195 | 0.6120 | 0.7003 | — | vs Maj: +0.1247 [0.090,0.160] / +0.2003 [0.171,0.232] |
 
 ---
 
