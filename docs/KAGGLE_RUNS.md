@@ -42,7 +42,7 @@ Every output artifact checked into the repository has been verified against its 
 | `results/c5_leakage_oof_predictions.parquet` | `ats-c5-leakage-comparison-cpu` | 524,343 | `110417bf3db8b0e9872abc925c7a0478deab3c0590f70d3182eaf9aac83380da` |
 
 > **Note on Final Serving Model Artifact (`models/c5_lightgbm_final.joblib`)**:
-> The final serving model was fitted locally on the control laptop across all 8,000 C5 benchmark pairs using the exact hyperparameters established by the J1 benchmark sweep and cached T2 Dense embeddings (`cache/embeddings/c5_doc_emb.npy`). It is not an artifact produced or downloaded from Kaggle kernels. Its metadata and configuration are committed at `models/c5_lightgbm_final_meta.json`.
+> The final serving model was fitted locally on the control laptop across all 8,000 C5 benchmark pairs using **Config B** LightGBM hyperparameters (`n_estimators=300, max_depth=6, num_leaves=31, learning_rate=0.05`, matching `scripts/run_c5_feature_ablation.py` and `scripts/compute_missing_statistics.py`; **not** the canonical J1 Config A `200/5` hyperparameters — see [`docs/MODEL_CONFIGS.md`](MODEL_CONFIGS.md)) and cached T2 Dense embeddings (`cache/embeddings/c5_doc_emb.npy`). It is not an artifact produced or downloaded from Kaggle kernels. Its metadata and configuration are committed at `models/c5_lightgbm_final_meta.json`.
 
 ---
 

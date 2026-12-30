@@ -21,6 +21,11 @@ def main():
         bin_res = json.load(f)
     with open(root / "models" / "c5_lightgbm_final_meta.json", encoding="utf-8") as f:
         meta = json.load(f)
+    with open(root / "results" / "rubric_coverage_within_jd.json", encoding="utf-8") as f:
+        rubric_cov = json.load(f)
+
+    rc_w = rubric_cov["within_jd_auc"]
+    rc_p = rubric_cov["paired_delta_auc"]
 
     cal_s1 = missing["calibration"]["S1_cold_resume"]
     cal_s2 = missing["calibration"]["S2_cold_jd"]
@@ -78,13 +83,13 @@ def main():
         f"- Binary Good vs No-Fit AUC: {rubric['discrimination']['binary_good_vs_nofit_auc']:.4f}",
         f"- Within-JD Ranking AUC: {rubric['within_jd_ranking']['mean_within_jd_auc']:.4f}",
         f"- Behavioral checks passing: Determinism={rubric['behavior_tests']['determinism']['passed']}, Tailoring={rubric['behavior_tests']['tailoring_effect']['passed']}, Keyword Stuffing Cap={rubric['behavior_tests']['keyword_stuffing_cap']['passed']}, JD Swap Sensitivity={rubric['behavior_tests']['jd_swap_sensitivity']['passed']}",
-        "- **Post-Hoc Cleaned-Vocabulary Coverage Control (S2 Within-JD Ranking from saved OOF predictions `results/c5_lightgbm_oof_predictions.parquet` & `cache/s2_resume_only_oof_probs_cac23ebfee4b.npy`, 1,000 JD-bootstrap resamples, `seed=42`, 137 eligible JDs matching `results/missing_statistics.json`)**:",
-        "  - JD-relative cleaned-vocabulary coverage AUC: `0.6942` `[0.6617, 0.7280]` (136 JDs with >=1 extracted JD skill: `0.6957` `[0.6625, 0.7296]`)",
-        "  - Plain resume skill count AUC: `0.5917` `[0.5558, 0.6274]`; Resume word count AUC: `0.4267` `[0.3894, 0.4657]`",
-        "  - Resume-only LightGBM AUC (S2 saved OOF): `0.6662` `[0.6265, 0.7071]`; Full T2 Dense LightGBM AUC (S2 saved OOF): `0.7524` `[0.7162, 0.7879]`",
-        "  - Paired `(coverage - plain skill count)`: `+0.1026` `[+0.0586, +0.1506]` (excludes 0)",
-        "  - Paired `(coverage - resume-only LightGBM)`: `+0.0280` `[-0.0258, +0.0815]` (includes 0; 136-JD subset: `+0.0300` `[-0.0244, +0.0814]`, includes 0)",
-        "  - Paired `(coverage - full T2 Dense LightGBM)`: `-0.0582` `[-0.0998, -0.0195]` (excludes 0; 136-JD subset: `-0.0563` `[-0.0961, -0.0159]`, excludes 0)",
+        f"- **Post-Hoc Cleaned-Vocabulary Coverage Control (`results/rubric_coverage_within_jd.json` & `results/missing_statistics.json`, S2 Within-JD Ranking, {rubric_cov['num_eligible_jds']} eligible JDs with len >= 5, has_good, has_nofit, 1,000 JD-bootstrap resamples, `seed=42`)**:",
+        f"  - JD-relative cleaned-vocabulary coverage AUC: `{rc_w['cleaned_vocab_coverage']['mean']:.4f}` `[{rc_w['cleaned_vocab_coverage']['ci95_of_mean'][0]:.4f}, {rc_w['cleaned_vocab_coverage']['ci95_of_mean'][1]:.4f}]`",
+        f"  - Plain resume skill count AUC: `{rc_w['plain_resume_skill_count']['mean']:.4f}` `[{rc_w['plain_resume_skill_count']['ci95_of_mean'][0]:.4f}, {rc_w['plain_resume_skill_count']['ci95_of_mean'][1]:.4f}]`; Resume word count AUC: `{rc_w['resume_word_count']['mean']:.4f}` `[{rc_w['resume_word_count']['ci95_of_mean'][0]:.4f}, {rc_w['resume_word_count']['ci95_of_mean'][1]:.4f}]`",
+        f"  - Resume-only LightGBM AUC (`results/missing_statistics.json`): `{rc_w['resume_only_lightgbm']['mean']:.4f}` `[{rc_w['resume_only_lightgbm']['ci95_of_mean'][0]:.4f}, {rc_w['resume_only_lightgbm']['ci95_of_mean'][1]:.4f}]`; Full T2 Dense LightGBM AUC (`results/missing_statistics.json`): `{rc_w['full_t2_dense_lightgbm']['mean']:.4f}` `[{rc_w['full_t2_dense_lightgbm']['ci95_of_mean'][0]:.4f}, {rc_w['full_t2_dense_lightgbm']['ci95_of_mean'][1]:.4f}]`",
+        f"  - Paired `(coverage - plain skill count)`: `{rc_p['coverage_minus_plain_skill_count']['mean']:+.4f}` `[{rc_p['coverage_minus_plain_skill_count']['ci95_of_mean'][0]:+.4f}, {rc_p['coverage_minus_plain_skill_count']['ci95_of_mean'][1]:+.4f}]` (excludes 0)",
+        f"  - Paired `(coverage - resume-only LightGBM)`: `{rc_p['coverage_minus_resume_only_lightgbm']['mean']:+.4f}` `[{rc_p['coverage_minus_resume_only_lightgbm']['ci95_of_mean'][0]:+.4f}, {rc_p['coverage_minus_resume_only_lightgbm']['ci95_of_mean'][1]:+.4f}]` (includes 0)",
+        f"  - Paired `(coverage - full T2 Dense LightGBM)`: `{rc_p['coverage_minus_full_lightgbm']['mean']:+.4f}` `[{rc_p['coverage_minus_full_lightgbm']['ci95_of_mean'][0]:+.4f}, {rc_p['coverage_minus_full_lightgbm']['ci95_of_mean'][1]:+.4f}]` (excludes 0)",
         "",
         "## 6. Truncation and Latency Characteristics",
         "- Text truncation threshold: `SentenceTransformer.encode(text)` encodes up to the first 256 WordPiece tokens per document (no chunk-pooling); both bi-encoder (~256 + 256) and cross-encoder (512 pair) see roughly the first 500 tokens.",
