@@ -1,5 +1,5 @@
 # Hugging Face Space Upload Manifest (build/hf_space/)
-# Generated from branch fix/zerogpu-space via python scripts/build_space.py
+# Generated from branch fix/force-cpu-device via python scripts/build_space.py
 # Columns: sha256  size_bytes  relative_path
 
 e7378f63fc5bcbf186e6ee6189726a1d2c790bc31b86e3cb834d22976745e36d       21874  app.py
@@ -14,9 +14,9 @@ d64df22ad8dfe82b99488ea9ad7b06b9f816a9ff72ab5012cad08efd81f4ff01     3114940  mo
 945e050cf39ae88abd497b8469371b70c2996b919b3a2b1a75a241fc98479332        9096  src/ats/rubric.py
 c5b0fa961daeb6f0b59310d116728bcf5342e3fa418d88a077eff472ac14b2f0         825  src/ats/serving/__init__.py
 f9c6b5be6c7359d7e85f9bf89ab12c6baf1f4a7b1ab23ab6e9ee8c7a0020a704       12667  src/ats/serving/parse.py
-e71d25f915cbaeeb020ac34bbc0a0f9aca0239995c09faf7b7fe5506e6c60930       12461  src/ats/serving/pipeline.py
+ec1ec63cef0c6918d817217a1214c7cb081f6a300ea4b571dd33da273c317b5e       12738  src/ats/serving/pipeline.py
 109fc57336bc384138510a8b9f8a579363ff5c7478f7f81d763313ca3ab242a6        2259  src/ats/serving/skills.py
 
 # Total files: 14
-# Total size_bytes: 3184612
+# Total size_bytes: 3184889
 # Privacy/Data Audit: 0 dataset files (.csv/.parquet), 0 credentials/tokens, 0 real CV texts (only synthetic sample strings in pipeline.py).

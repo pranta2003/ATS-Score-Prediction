@@ -6,6 +6,7 @@ unchanged from training. No CV or JD text is stored or logged.
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import threading
@@ -102,7 +103,10 @@ def _load_models_worker() -> None:
         if not _MODEL_PATH.exists():
             raise FileNotFoundError(f"Model file not found at {_MODEL_PATH}")
         _lgb_model = joblib.load(_MODEL_PATH)
-        _sbert_model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+        _sbert_model = SentenceTransformer(
+            "sentence-transformers/all-MiniLM-L6-v2",
+            device="cpu",
+        )
         _models_ready = True
     except Exception as exc:
         _load_error = str(exc)
@@ -137,8 +141,15 @@ def extract_serving_features(resume_text: str, jd_text: str, model=None) -> np.n
     if m is None:
         raise RuntimeError("Embedding model is not loaded yet.")
 
-    r_emb = m.encode([resume_text], normalize_embeddings=True).astype(np.float32)
-    j_emb = m.encode([jd_text], normalize_embeddings=True).astype(np.float32)
+    encode_kwargs: dict[str, Any] = {"normalize_embeddings": True}
+    try:
+        if "device" in inspect.signature(m.encode).parameters:
+            encode_kwargs["device"] = "cpu"
+    except (TypeError, ValueError):
+        pass
+
+    r_emb = m.encode([resume_text], **encode_kwargs).astype(np.float32)
+    j_emb = m.encode([jd_text], **encode_kwargs).astype(np.float32)
 
     diff = np.abs(r_emb - j_emb)
     mult = r_emb * j_emb
