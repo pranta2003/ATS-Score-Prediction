@@ -7,6 +7,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BUILD_DIR = PROJECT_ROOT / "build" / "hf_space"
+TEXT_EXTENSIONS = {".py", ".md", ".txt", ".json"}
 
 FILES_TO_COPY = [
     "app.py",
@@ -55,23 +56,38 @@ Calibrated 3-class LightGBM (`T2 Dense`, `all-MiniLM-L6-v2`) with CV upload (`PD
 """
 
 
-def build_space(target_dir: Path = BUILD_DIR) -> Path:
+def _copy_space_file(src: Path, dst: Path) -> None:
+    """Copy a file into the HF Space bundle, normalizing text files to LF."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if src.suffix.lower() in TEXT_EXTENSIONS:
+        raw = src.read_bytes()
+        dst.write_bytes(raw.replace(b"\r\n", b"\n"))
+    else:
+        shutil.copy2(src, dst)
+
+
+def build_space(target_dir: Path = BUILD_DIR, project_root: Path = PROJECT_ROOT) -> Path:
     if target_dir.exists():
         shutil.rmtree(target_dir)
     target_dir.mkdir(parents=True, exist_ok=True)
 
     for rel in FILES_TO_COPY:
-        src = PROJECT_ROOT / rel
+        src = project_root / rel
         if not src.exists():
             raise FileNotFoundError(f"Missing required Space file: {src}")
         dst = target_dir / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
+        _copy_space_file(src, dst)
 
-    (target_dir / "requirements-space.txt").write_text(SPACE_REQUIREMENTS, encoding="utf-8")
+    (target_dir / "requirements-space.txt").write_text(
+        SPACE_REQUIREMENTS, encoding="utf-8", newline="\n"
+    )
     # HF Spaces installs requirements.txt by default
-    (target_dir / "requirements.txt").write_text(SPACE_REQUIREMENTS, encoding="utf-8")
-    (target_dir / "README.md").write_text(SPACE_README, encoding="utf-8")
+    (target_dir / "requirements.txt").write_text(
+        SPACE_REQUIREMENTS, encoding="utf-8", newline="\n"
+    )
+    (target_dir / "README.md").write_text(
+        SPACE_README, encoding="utf-8", newline="\n"
+    )
     print(f"[OK] Built HF Space bundle at {target_dir}")
     return target_dir
 
