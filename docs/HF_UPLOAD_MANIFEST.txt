@@ -1,15 +1,15 @@
 # Hugging Face Space Upload Manifest (build/hf_space/)
-# Generated from branch fix/manifest-line-endings via python scripts/build_space.py
+# Generated from branch fix/zerogpu-space via python scripts/build_space.py
 # Columns: sha256  size_bytes  relative_path
 
-6c9f169176d0a3ae559c6cfc57a6ed68efc64faf5fd504690fa9b2fee1bf1cc8       21712  app.py
+e7378f63fc5bcbf186e6ee6189726a1d2c790bc31b86e3cb834d22976745e36d       21874  app.py
 4bd0408af9abba0391616517f6e648c4d559300e890b177381c435a0fcddcaa0        7131  data/skills_vocab.txt
 feb022eaf1bb16ae0e8862b5670ddf461b4a1b58ebe8dc9f8e045ca77f9a5ecd        1047  models/benchmark_summary.json
 d64df22ad8dfe82b99488ea9ad7b06b9f816a9ff72ab5012cad08efd81f4ff01     3114940  models/c5_lightgbm_final.joblib
 95ce72831b9b579b5ee7bc66e9c560bd6260452e68bc2d4db9f30af692505eb1        1521  models/c5_lightgbm_final_meta.json
-119d7e912770b494169c35a943325a1e77fa3d4448fdd380a0761cfc4af0a196         370  README.md
-956c68c7f1b0b07634d90b02fd96106a1d4bea6ad3213fa9e42da341be03b03e         261  requirements-space.txt
-956c68c7f1b0b07634d90b02fd96106a1d4bea6ad3213fa9e42da341be03b03e         261  requirements.txt
+1ecd797fa4c7db73c010b58808563f57b2dd8752c8b78d6b2ada98b8cbc36617         370  README.md
+5edcbda32f906dc0beb3708dd786d00918ec51a972f1b38e86e31aed4ff30ddb         192  requirements-space.txt
+5edcbda32f906dc0beb3708dd786d00918ec51a972f1b38e86e31aed4ff30ddb         192  requirements.txt
 28e1bff11a71bf7177a89bf492c1b508b0a5f1a69eac1701b4b47d59b8daf225          37  src/ats/__init__.py
 945e050cf39ae88abd497b8469371b70c2996b919b3a2b1a75a241fc98479332        9096  src/ats/rubric.py
 c5b0fa961daeb6f0b59310d116728bcf5342e3fa418d88a077eff472ac14b2f0         825  src/ats/serving/__init__.py
@@ -18,5 +18,5 @@ e71d25f915cbaeeb020ac34bbc0a0f9aca0239995c09faf7b7fe5506e6c60930       12461  sr
 109fc57336bc384138510a8b9f8a579363ff5c7478f7f81d763313ca3ab242a6        2259  src/ats/serving/skills.py
 
 # Total files: 14
-# Total size_bytes: 3184588
+# Total size_bytes: 3184612
 # Privacy/Data Audit: 0 dataset files (.csv/.parquet), 0 credentials/tokens, 0 real CV texts (only synthetic sample strings in pipeline.py).

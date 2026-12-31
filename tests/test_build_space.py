@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import sys
 from pathlib import Path
+
+import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -71,3 +74,27 @@ def test_build_space_crlf_and_lf_checkouts_produce_identical_hashes(tmp_path: Pa
     for p in out_crlf.rglob("*"):
         if p.is_file() and p.suffix.lower() in mod.TEXT_EXTENSIONS:
             assert b"\r" not in p.read_bytes(), f"CR found in {p}"
+
+
+def test_build_space_zerogpu_requirements_and_readme(tmp_path: Path) -> None:
+    mod = _load_build_space_module()
+    out = tmp_path / "bundle_zerogpu"
+    mod.build_space(target_dir=out, project_root=PROJECT_ROOT)
+
+    for req_name in ("requirements.txt", "requirements-space.txt"):
+        req_text = (out / req_name).read_text(encoding="utf-8")
+        lines = [ln.strip() for ln in req_text.splitlines() if ln.strip()]
+        assert not any(ln.lower().startswith("torch") for ln in lines), f"Unexpected torch line in {req_name}"
+        assert not any(ln.startswith("--extra-index-url") for ln in lines), f"Unexpected --extra-index-url in {req_name}"
+
+    readme_text = (out / "README.md").read_text(encoding="utf-8")
+    assert 'python_version: "3.12"' in readme_text
+
+
+def test_app_import_without_spaces_module(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "spaces", None)
+    spec = importlib.util.spec_from_file_location("app_no_spaces_test", PROJECT_ROOT / "app.py")
+    assert spec is not None and spec.loader is not None
+    app_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(app_mod)
+    assert not hasattr(app_mod, "_zerogpu_placeholder")
