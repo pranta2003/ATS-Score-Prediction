@@ -99,8 +99,69 @@ def test_run_ui_analysis_error_clears_all_panels(monkeypatch, tmp_path):
 
     err = app.run_ui_analysis(str(blank), "", None, sample["jd"])
     assert "Analysis Error" in err[0]
+    assert 'role="alert"' in err[0]
     assert "No text found" in err[0]
-    assert err[1] == "" and err[2] == "" and err[3] == "" and err[4] is None
+    assert err[1] == "" and err[2] == "" and err[3] == ""
+    assert getattr(err[4], "value", None) is None
+
+
+def test_cleanup_does_not_delete_gradio_internals(monkeypatch, tmp_path):
+    import os
+    import time
+
+    monkeypatch.setenv("GRADIO_TEMP_DIR", str(tmp_path))
+    app._APP_EXPORT_FILES.clear()
+
+    gradio_sub = tmp_path / "gradio_upload_hash"
+    gradio_sub.mkdir()
+    gradio_internal = gradio_sub / "uploaded.pdf"
+    gradio_internal.write_text("gradio-managed", encoding="utf-8")
+
+    old_export = tmp_path / "ats_export_old.json"
+    old_export.write_text("{}", encoding="utf-8")
+    old_time = time.time() - 700
+    os.utime(old_export, (old_time, old_time))
+    os.utime(gradio_internal, (old_time, old_time))
+
+    removed = app.cleanup_gradio_cache(max_age_seconds=600)
+    assert removed == 1
+    assert not old_export.exists()
+    assert gradio_sub.exists()
+    assert gradio_internal.exists()
+
+
+def test_poll_readiness_never_raises_and_stops_when_ready(monkeypatch):
+    def _boom():
+        raise RuntimeError("transient error")
+
+    monkeypatch.setattr(app, "healthz", _boom)
+    lbl, timer = app._poll_readiness()
+    assert "Checking readiness" in lbl
+    assert timer.active is True
+
+    monkeypatch.setattr(app, "healthz", lambda: {"ready": True, "error": None})
+    lbl2, timer2 = app._poll_readiness()
+    assert "Ready" in lbl2
+    assert timer2.active is False
+
+
+def test_sample_click_clears_error_and_switches_tab():
+    sample_name = next(iter(app.SYNTHETIC_SAMPLES.keys()))
+    res_txt, jd_txt, tabs_upd, prob_clear = app.load_synthetic_sample(sample_name)
+    assert len(res_txt) > 20 and len(jd_txt) > 20
+    assert prob_clear == ""
+
+
+def test_accessibility_heading_hierarchy_and_focus_css():
+    from pathlib import Path
+
+    src = Path("app.py").read_text(encoding="utf-8")
+    assert "## 1. Candidate CV" in src
+    assert "## 2. Job Description" in src
+    assert "## Results" in src
+    assert ":focus-visible" in src
+    assert "--ats-muted: #cbd5e1" in src
+    assert 'role="status"' in src
 
 
 def test_benchmark_summary_matches_sources():
@@ -128,16 +189,60 @@ def test_gradio_cache_cleanup(monkeypatch, tmp_path):
     import time
 
     monkeypatch.setenv("GRADIO_TEMP_DIR", str(tmp_path))
-    old_f = tmp_path / "old_export.json"
+    old_f = tmp_path / "ats_export_old_test.json"
     old_f.write_text("{}", encoding="utf-8")
     old_time = time.time() - 700
     os.utime(old_f, (old_time, old_time))
 
-    fresh_f = tmp_path / "fresh_export.json"
+    fresh_f = tmp_path / "ats_export_fresh_test.json"
     fresh_f.write_text("{}", encoding="utf-8")
 
     removed = app.cleanup_gradio_cache(max_age_seconds=600)
     assert removed == 1
     assert not old_f.exists()
     assert fresh_f.exists()
+
+
+def test_close_call_note_sample2_and_thresholds():
+    # Sample 2 actual calibrated probabilities: No Fit 42.2% vs Potential Fit 41.8%
+    sample2_res = {
+        "verdict": "No Fit",
+        "temperature": 1.89,
+        "expected_fit_index": 36.9,
+        "probabilities": {"Good Fit": 0.161, "Potential Fit": 0.418, "No Fit": 0.422},
+        "warnings": [],
+    }
+    html_s2 = app._render_probability_bars(sample2_res)
+    assert "Close call: the model is not confident; treat this as undecided" in html_s2
+
+    # Gap < 0.05 even if top >= 0.45
+    gap_res = {
+        "verdict": "Potential Fit",
+        "temperature": 1.89,
+        "expected_fit_index": 49.0,
+        "probabilities": {"Good Fit": 0.06, "Potential Fit": 0.49, "No Fit": 0.45},
+        "warnings": [],
+    }
+    assert "Close call: the model is not confident; treat this as undecided" in app._render_probability_bars(gap_res)
+
+    # Top < 0.45 even if gap >= 0.05
+    low_top_res = {
+        "verdict": "No Fit",
+        "temperature": 1.89,
+        "expected_fit_index": 40.0,
+        "probabilities": {"Good Fit": 0.25, "Potential Fit": 0.33, "No Fit": 0.42},
+        "warnings": [],
+    }
+    assert "Close call: the model is not confident; treat this as undecided" in app._render_probability_bars(low_top_res)
+
+    # Confident Sample 1 (49.5% vs 34.2%): no close-call note
+    sample1_res = {
+        "verdict": "Potential Fit",
+        "temperature": 1.89,
+        "expected_fit_index": 41.0,
+        "probabilities": {"Good Fit": 0.163, "Potential Fit": 0.495, "No Fit": 0.342},
+        "warnings": [],
+    }
+    assert "Close call: the model is not confident; treat this as undecided" not in app._render_probability_bars(sample1_res)
+
 

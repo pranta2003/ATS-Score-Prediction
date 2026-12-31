@@ -56,16 +56,27 @@ def _render_probability_bars(result: dict[str, Any]) -> str:
             f'  <div class="ats-bar-track"><div class="ats-bar-fill" style="width:{pct}%;background:{color};"></div></div>'
             f"</div>"
         )
+    sorted_probs = sorted((float(probs.get(lbl, 0.0)) for lbl in ("Good Fit", "Potential Fit", "No Fit")), reverse=True)
+    is_close_call = (sorted_probs[0] - sorted_probs[1]) < 0.05 or sorted_probs[0] < 0.45
+    close_call_html = (
+        '<div class="ats-warn-box" style="margin:6px 0 8px 0;">'
+        "<strong>Close call: the model is not confident; treat this as undecided</strong>"
+        "</div>"
+        if is_close_call
+        else ""
+    )
+
     warnings_html = ""
     if result.get("warnings"):
         items = "".join(f"<li>{html.escape(w)}</li>" for w in result["warnings"])
         warnings_html = f'<div class="ats-warn-box"><strong>Notices:</strong><ul>{items}</ul></div>'
 
     return (
-        f'<div class="ats-card">'
+        f'<div class="ats-card" role="status" aria-live="polite">'
         f'  <div class="ats-verdict-row">'
         f'    <span class="ats-verdict-badge" style="background:{colors.get(result["verdict"], "#334155")};">{verdict}</span>'
         f"  </div>"
+        f'  {close_call_html}'
         f'  <p class="ats-muted">Probabilities are temperature-calibrated (T={temp:.2f}) for <strong>NEW job descriptions</strong> (S2 Cold-JD).</p>'
         f'  {"".join(bars_html)}'
         f'  <p class="ats-fit-index ats-muted" style="margin-top:10px;">Expected-fit index (0 = No Fit, 50 = Potential, 100 = Good): '
@@ -77,8 +88,8 @@ def _render_probability_bars(result: dict[str, Any]) -> str:
 
 def _render_error_card(message: str) -> str:
     return (
-        f'<div class="ats-card" style="border-color:#b91c1c;background:rgba(185,28,28,0.10);">'
-        f'  <strong style="color:#b91c1c;">Analysis Error</strong>'
+        f'<div class="ats-card" role="alert" aria-live="assertive" style="border-color:#b91c1c;background:rgba(185,28,28,0.10);">'
+        f'  <strong style="color:#ef4444;">Analysis Error</strong>'
         f'  <p style="margin:6px 0 0 0;">{html.escape(message)}</p>'
         f"</div>"
     )
@@ -100,14 +111,14 @@ def _render_metadata_and_skills(result: dict[str, Any]) -> str:
 
     return (
         f'<div class="ats-card">'
-        f'  <h4>Extracted Resume Profile (Display-Only, Contact Masked)</h4>'
+        f'  <h3>Extracted Resume Profile (Display-Only, Contact Masked)</h3>'
         f'  <div class="ats-meta-grid">'
         f'    <div><span class="ats-muted">Word Count</span><br><strong>{meta["word_count"]}</strong></div>'
         f'    <div><span class="ats-muted">Years Experience</span><br><strong>{meta["years_experience"]}</strong></div>'
         f'    <div><span class="ats-muted">Highest Degree</span><br><strong>{html.escape(str(meta["highest_degree"]))}</strong></div>'
         f'    <div><span class="ats-muted">Skills Detected</span><br><strong>{skills_count}</strong></div>'
         f"  </div>"
-        f'  <h4>Skill overlap with the job description (coverage only, not a score)</h4>'
+        f'  <h3>Skill overlap with the job description (coverage only, not a score)</h3>'
         f'  <div class="ats-chips-group"><div class="ats-muted">Matched ({len(matched)})</div>{matched_chips}</div>'
         f'  <div class="ats-chips-group"><div class="ats-muted">Missing ({len(missing)})</div>{missing_chips}</div>'
         f"</div>"
@@ -126,7 +137,7 @@ def _render_sections(result: dict[str, Any]) -> str:
             f'  <div class="ats-section-body">{content}</div>'
             f"</details>"
         )
-    return f'<div class="ats-card"><h4>Parsed CV Sections (Contact Details Masked)</h4>{"".join(cards)}</div>'
+    return f'<div class="ats-card"><h3>Parsed CV Sections (Contact Details Masked)</h3>{"".join(cards)}</div>'
 
 
 def _render_what_model_read(result: dict[str, Any]) -> str:
@@ -153,7 +164,7 @@ def _render_what_model_read(result: dict[str, Any]) -> str:
 
     return (
         f'<div class="ats-card">'
-        f'  <h4>What the Model Read</h4>'
+        f'  <h3>What the Model Read</h3>'
         f'  <p class="ats-muted">{lim}</p>'
         f'  {_window_block("Resume", res_w)}'
         f'  {_window_block("Job Description", jd_w)}'
@@ -194,20 +205,30 @@ def predict_ats(resume: str, job_description: str):
     return round(res["expected_fit_index"], 1), res["verdict"], report
 
 
+_APP_EXPORT_FILES: set[Path] = set()
+
+
 def cleanup_gradio_cache(max_age_seconds: int = 600) -> int:
-    """Delete temporary uploaded/export files older than max_age_seconds from GRADIO_TEMP_DIR."""
+    """Delete ONLY export JSON files created by this app older than max_age_seconds.
+
+    Never deletes the GRADIO_TEMP_DIR root, subdirectories, or Gradio's own upload cache
+    (Gradio manages its own upload cache via gr.Blocks(delete_cache=(300, 300))).
+    """
     cache_dir = Path(os.environ.get("GRADIO_TEMP_DIR", str(_DEFAULT_TEMP_DIR)))
     if not cache_dir.exists():
         return 0
     cutoff = time.time() - max_age_seconds
     removed = 0
-    for p in sorted(cache_dir.rglob("*"), reverse=True):
+    candidates = set(_APP_EXPORT_FILES) | set(cache_dir.glob("ats_export_*.json"))
+    for p in list(candidates):
         try:
-            if p.is_file() and p.stat().st_mtime < cutoff:
+            if not p.exists():
+                _APP_EXPORT_FILES.discard(p)
+                continue
+            if p.is_file() and p.name.startswith("ats_export_") and p.stat().st_mtime < cutoff:
                 p.unlink(missing_ok=True)
+                _APP_EXPORT_FILES.discard(p)
                 removed += 1
-            elif p.is_dir() and not any(p.iterdir()):
-                p.rmdir()
         except OSError:
             pass
     return removed
@@ -227,7 +248,7 @@ def run_ui_analysis(
             if status["error"] is not None
             else "Model is still loading in the background. Please wait ~15-30 seconds and retry."
         )
-        return _render_error_card(msg), "", "", "", None
+        return _render_error_card(msg), "", "", "", gr.File(value=None, visible=False)
 
     try:
         if cv_file is not None:
@@ -252,7 +273,7 @@ def run_ui_analysis(
             )
             result["export_json"]["warnings"] = result["warnings"]
     except (ParseError, ValueError, RuntimeError) as exc:
-        return _render_error_card(str(exc)), "", "", "", None
+        return _render_error_card(str(exc)), "", "", "", gr.File(value=None, visible=False)
 
     prob_html = _render_probability_bars(result)
     meta_html = _render_metadata_and_skills(result)
@@ -266,27 +287,48 @@ def run_ui_analysis(
     )
     json.dump(result["export_json"], tmp, indent=2)
     tmp.close()
+    _APP_EXPORT_FILES.add(Path(tmp.name))
 
-    return prob_html, meta_html, sec_html, read_html, tmp.name
+    return prob_html, meta_html, sec_html, read_html, gr.File(value=tmp.name, visible=True)
 
 
 def load_synthetic_sample(sample_name: str):
     sample = SYNTHETIC_SAMPLES.get(sample_name)
     if not sample:
-        return "", "", gr.Tabs(selected="paste")
-    return sample["resume"], sample["jd"], gr.Tabs(selected="paste")
+        return "", "", gr.Tabs(selected="paste"), ""
+    return sample["resume"], sample["jd"], gr.Tabs(selected="paste"), ""
 
 
 CUSTOM_CSS = """
 :root {
   --ats-border: rgba(148, 163, 184, 0.35);
   --ats-card-bg: rgba(148, 163, 184, 0.08);
-  --ats-muted: #64748b;
+  --ats-muted: #475569;
+  --button-primary-background-fill: #c2410c;
+  --button-primary-background-fill-hover: #9a3412;
+  --button-primary-text-color: #ffffff;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ats-muted: #94a3b8;
-  }
+.dark, body.dark {
+  --ats-muted: #cbd5e1;
+  color-scheme: dark;
+}
+:focus-visible {
+  outline: 2px solid #fb923c !important;
+  outline-offset: 2px !important;
+}
+.tab-nav button.selected {
+  color: #9a3412 !important;
+}
+.dark .tab-nav button.selected, body.dark .tab-nav button.selected {
+  color: #fdba74 !important;
+}
+.or, .wrap .or, .upload-container .or, [data-testid="file-upload"] .or {
+  color: #334155 !important;
+  opacity: 1 !important;
+}
+.dark .or, body.dark .or, .dark .wrap .or, body.dark .wrap .or {
+  color: #cbd5e1 !important;
+  opacity: 1 !important;
 }
 .ats-shell { max-width: 1120px; margin: 0 auto; }
 .ats-card {
@@ -337,9 +379,12 @@ def _healthz_label() -> str:
 
 
 def _poll_readiness():
-    h = healthz()
-    active = not bool(h["ready"] or h["error"])
-    return _healthz_label(), gr.Timer(active=active)
+    try:
+        h = healthz()
+        active = not bool(h["ready"] or h["error"])
+        return _healthz_label(), gr.Timer(active=active)
+    except Exception as exc:
+        return f"**Model status:** Checking readiness ({exc})", gr.Timer(active=True)
 
 
 def _render_benchmark_markdown() -> str:
@@ -348,20 +393,22 @@ def _render_benchmark_markdown() -> str:
         return "*Benchmark summary file (`models/benchmark_summary.json`) not found.*"
     data = json.loads(summary_path.read_text(encoding="utf-8"))
     rows = [
-        "| Scenario | 3-Class Acc (Majority) | Good vs No Fit AUC | Fit vs No Fit Acc | Fit vs No Fit AUC |",
-        "|---|---|---|---|---|",
+        "| Scenario | 3-Class Acc (Majority) | Good vs No Fit AUC (Primary `P(Good)`) | Good vs No Fit AUC (Cond-Norm sec) | Fit vs No Fit Acc | Fit vs No Fit AUC |",
+        "|---|---|---|---|---|---|",
     ]
     for key in ("S1", "S2", "S3"):
         sc = data["scenarios"][key]
+        cond_val = sc.get("good_vs_nofit_auc_cond_secondary")
+        cond_str = f"{cond_val:.4f}" if cond_val is not None else "—"
         rows.append(
             f"| **{sc['label']}** | {sc['three_class_accuracy'] * 100:.2f}% ({sc['majority_baseline_accuracy'] * 100:.2f}%) "
-            f"| {sc['good_vs_nofit_auc']:.4f} | {sc['fit_vs_nofit_accuracy'] * 100:.2f}% | {sc['fit_vs_nofit_auc']:.4f} |"
+            f"| {sc['good_vs_nofit_auc']:.4f} | {cond_str} | {sc['fit_vs_nofit_accuracy'] * 100:.2f}% | {sc['fit_vs_nofit_auc']:.4f} |"
         )
     return "\n".join(rows)
 
 
 def build_interface() -> gr.Blocks:
-    with gr.Blocks(title="ATS Score Prediction — Research Prototype", delete_cache=(600, 600)) as demo:
+    with gr.Blocks(title="ATS Score Prediction — Research Prototype", delete_cache=(300, 300)) as demo:
         with gr.Column(elem_classes=["ats-shell"]):
             gr.Markdown(
                 "# ATS Score Prediction (Research Prototype)\n"
@@ -390,7 +437,7 @@ def build_interface() -> gr.Blocks:
 
             with gr.Row():
                 with gr.Column(scale=1):
-                    gr.Markdown("### 1. Candidate CV")
+                    gr.Markdown("## 1. Candidate CV")
                     with gr.Tabs(selected="upload") as cv_tabs:
                         with gr.Tab("Upload CV", id="upload"):
                             cv_file = gr.File(
@@ -406,7 +453,7 @@ def build_interface() -> gr.Blocks:
                             )
 
                 with gr.Column(scale=1):
-                    gr.Markdown("### 2. Job Description")
+                    gr.Markdown("## 2. Job Description")
                     jd_paste = gr.Textbox(
                         label="Paste Job Description",
                         lines=10,
@@ -420,12 +467,13 @@ def build_interface() -> gr.Blocks:
 
             run_btn = gr.Button("3. Analyze Fit", variant="primary", size="lg")
 
-            gr.Markdown("### Results")
+            gr.Markdown("## Results")
+            gr.Markdown("*The same CV in a different file format (PDF vs text) can change the result; PDF text extraction differs.*")
             prob_out = gr.HTML(label="Calibrated Verdict & Probabilities")
             meta_out = gr.HTML(label="Profile & JD Skill Coverage")
             read_out = gr.HTML(label="What the Model Read")
             sec_out = gr.HTML(label="Parsed CV Sections")
-            json_out = gr.File(label="Download result (JSON, without CV text)")
+            json_out = gr.File(label="Download result (JSON, without CV text)", visible=False)
 
             with gr.Accordion("Benchmark Results (C5: 8,000 Pairs, Honest Cold-Entity Splits)", open=False):
                 gr.Markdown(_render_benchmark_markdown())
@@ -433,15 +481,14 @@ def build_interface() -> gr.Blocks:
             gr.Markdown(
                 "---\n"
                 "*Research prototype only. Benchmark labels have undocumented provenance. "
-                "Not for hiring decisions. Server-side: uploaded files and export JSONs are held in temporary storage "
-                "and deleted within 10 minutes; CV text is never written to server logs. "
-                "Browser-side: Gradio's footer \"Runs\" link stores recent inputs and outputs in your browser's localStorage.*"
+                "Not for hiring decisions. Uploaded files and export JSONs are held in temporary storage "
+                "and deleted within 10 minutes; CV text is never written to server logs; browser run history is disabled.*"
             )
 
             for btn, s_label in sample_btns:
                 btn.click(
                     fn=lambda lbl=s_label: load_synthetic_sample(lbl),
-                    outputs=[cv_paste, jd_paste, cv_tabs],
+                    outputs=[cv_paste, jd_paste, cv_tabs, prob_out],
                 )
 
             run_btn.click(
@@ -463,4 +510,5 @@ if __name__ == "__main__":
         server_name="0.0.0.0",
         server_port=port,
         css=CUSTOM_CSS,
+        run_history=False,
     )

@@ -102,12 +102,17 @@ class ParseError(ValueError):
     """Raised when an uploaded CV/JD file fails validation or text extraction."""
 
 
-def normalize_extracted_text(text: str, max_chars: int = MAX_TEXT_CHARS) -> tuple[str, bool]:
-    """Normalize line breaks, soft hyphenation, and excess whitespace; cap length."""
+def _repair_pdf_soft_hyphens(text: str) -> str:
+    """Join line-wrap soft hyphens produced by PDF text extraction only."""
     cleaned = text.replace("\r\n", "\n").replace("\r", "\n")
-    # Join soft-hyphenated words split across line breaks
-    cleaned = re.sub(r"([A-Za-z])-\n([A-Za-z])", r"\1\2", cleaned)
-    # Collapse horizontal whitespace per line
+    cleaned = "\n".join(re.sub(r"[ \t]+", " ", line).strip() for line in cleaned.split("\n"))
+    return re.sub(r"([A-Za-z])-\n([A-Za-z])", r"\1\2", cleaned)
+
+
+def normalize_extracted_text(text: str, max_chars: int = MAX_TEXT_CHARS) -> tuple[str, bool]:
+    """Normalize line breaks and excess whitespace only (token-preserving and idempotent); cap length."""
+    cleaned = text.replace("\r\n", "\n").replace("\r", "\n")
+    # Collapse horizontal whitespace per line; do not alter hyphen-newline sequences on non-PDF text
     cleaned = "\n".join(re.sub(r"[ \t]+", " ", line).strip() for line in cleaned.split("\n"))
     # Collapse 3+ consecutive newlines to 2
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
@@ -158,6 +163,7 @@ def _extract_pdf_text(raw: bytes) -> tuple[str, int]:
     combined = "\n\n".join(t for t in page_texts if t)
     if not combined.strip():
         raise ParseError("No text found (scanned CVs need OCR, not supported)")
+    combined = _repair_pdf_soft_hyphens(combined)
     return combined, num_pages
 
 

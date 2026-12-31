@@ -35,3 +35,4 @@ features/*.npy
 results/smoke_*/
 results/test_*/
 build/
+.venv_app/
