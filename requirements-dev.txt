@@ -1,0 +1,13 @@
+pytest>=8.0.0
+flake8>=7.0.0
+datasets
+lightgbm>=4.0.0
+pyyaml
+pypdf==7.4.2
+python-docx==1.2.0
+fpdf2==2.9.0
+gradio==6.26.0
+starlette==1.11.2
+joblib
+scikit-learn
+scipy

@@ -17,8 +17,10 @@ def test_text_normalization_and_sha1():
     assert len(compute_sha1(t1)) == 40
 
 
+@pytest.mark.heavy
 @pytest.mark.parametrize("adapter_name", ["control", "c1", "c2", "c3", "c4", "c5"])
 def test_adapter_schema_and_integrity(adapter_name):
+    pytest.importorskip("datasets")
     # For large datasets like c3, limit rows to 100 in unit test for speed
     kwargs = {}
     if adapter_name == "c3":
@@ -46,4 +48,16 @@ def test_adapter_schema_and_integrity(adapter_name):
 
     # 4. Source dataset check
     assert (df["source_dataset"].astype(str).str.strip() == "").sum() == 0
+
+
+def test_control_local_csv_skips_when_absent(monkeypatch, tmp_path):
+    import os
+    from pathlib import Path
+    data_dir = Path(os.environ.get("ATS_DATA_DIR", tmp_path))
+    if not ((data_dir / "train.csv").exists() and (data_dir / "validation.csv").exists()):
+        pytest.skip("Control CSVs (train.csv, validation.csv) not present in ATS_DATA_DIR")
+    adapter = get_adapter("control", local_path=str(data_dir), split="validation")
+    df = adapter.load_raw()
+    assert len(df) > 0
+
 

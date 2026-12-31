@@ -3,18 +3,21 @@ import time
 import json
 import subprocess
 from pathlib import Path
+import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_c5_feature_ablation_smoke():
+@pytest.mark.heavy
+def test_c5_feature_ablation_smoke(tmp_path):
     """Verify that run_c5_feature_ablation.py in --smoke mode finishes in under 60s."""
     script_path = PROJECT_ROOT / "scripts" / "run_c5_feature_ablation.py"
     assert script_path.exists(), f"Script not found at {script_path}"
 
+    out_dir = tmp_path / "smoke_c5_ablation"
     t0 = time.time()
     res = subprocess.run(
-        [sys.executable, str(script_path), "--smoke", "--output_dir", "results/smoke_c5_ablation"],
+        [sys.executable, str(script_path), "--smoke", "--output_dir", str(out_dir)],
         cwd=str(PROJECT_ROOT),
         capture_output=True,
         text=True,
@@ -24,7 +27,7 @@ def test_c5_feature_ablation_smoke():
     assert res.returncode == 0, f"run_c5_feature_ablation.py failed with code {res.returncode}:\nSTDERR:\n{res.stderr}\nSTDOUT:\n{res.stdout}"
     assert elapsed < 60.0, f"Smoke test took {elapsed:.2f}s, exceeding 60s limit!"
 
-    metrics_file = PROJECT_ROOT / "results" / "smoke_c5_ablation" / "metrics.json"
+    metrics_file = out_dir / "metrics.json"
     assert metrics_file.exists(), "Smoke test must output metrics.json"
     with open(metrics_file, "r", encoding="utf-8") as f:
         data = json.load(f)

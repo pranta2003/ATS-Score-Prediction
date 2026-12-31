@@ -1,0 +1,685 @@
+{
+  "n_seeds": 20,
+  "n_total_test_rows": 3610,
+  "n_unique_resumes": 537,
+  "n_unique_jds": 312,
+  "priors_note": "JD-prior and resume-prior baselines are undefined for S3 because both resumes and JDs in the test set are strictly unseen in training.",
+  "lightgbm_t2_dense": {
+    "task1_3class": {
+      "accuracy": {
+        "mean": 0.5111,
+        "ci95": [
+          0.4838,
+          0.5414
+        ],
+        "width": 0.0577,
+        "wider_cluster": "jd_id"
+      },
+      "balanced_accuracy": {
+        "mean": 0.4017,
+        "ci95": [
+          0.3828,
+          0.4238
+        ],
+        "width": 0.041,
+        "wider_cluster": "jd_id"
+      },
+      "macro_f1": {
+        "mean": 0.3814,
+        "ci95": [
+          0.3541,
+          0.409
+        ],
+        "width": 0.0549,
+        "wider_cluster": "jd_id"
+      },
+      "roc_auc": {
+        "mean": 0.6672,
+        "ci95": [
+          0.6419,
+          0.6949
+        ],
+        "width": 0.053,
+        "wider_cluster": "jd_id"
+      }
+    },
+    "task2_good_vs_nofit": {
+      "accuracy": {
+        "mean": 0.6882,
+        "ci95": [
+          0.6449,
+          0.7336
+        ],
+        "width": 0.0887,
+        "wider_cluster": "jd_id"
+      },
+      "balanced_accuracy": {
+        "mean": 0.5646,
+        "ci95": [
+          0.5394,
+          0.5937
+        ],
+        "width": 0.0544,
+        "wider_cluster": "jd_id"
+      },
+      "macro_f1": {
+        "mean": 0.5448,
+        "ci95": [
+          0.5002,
+          0.5908
+        ],
+        "width": 0.0906,
+        "wider_cluster": "jd_id"
+      },
+      "roc_auc": {
+        "mean": 0.6931,
+        "ci95": [
+          0.6528,
+          0.7333
+        ],
+        "width": 0.0805,
+        "wider_cluster": "jd_id"
+      },
+      "roc_auc_conditional_secondary": {
+        "mean": 0.7117,
+        "ci95": [
+          0.6722,
+          0.7511
+        ],
+        "width": 0.0789
+      },
+      "n_samples": 2678,
+      "n_excluded_potential_fit": 932
+    },
+    "task3_fit_vs_nofit": {
+      "accuracy": {
+        "mean": 0.6177,
+        "ci95": [
+          0.5934,
+          0.6438
+        ],
+        "width": 0.0504,
+        "wider_cluster": "jd_id"
+      },
+      "balanced_accuracy": {
+        "mean": 0.6195,
+        "ci95": [
+          0.5965,
+          0.6454
+        ],
+        "width": 0.0489,
+        "wider_cluster": "jd_id"
+      },
+      "macro_f1": {
+        "mean": 0.612,
+        "ci95": [
+          0.5864,
+          0.6385
+        ],
+        "width": 0.0521,
+        "wider_cluster": "jd_id"
+      },
+      "roc_auc": {
+        "mean": 0.7003,
+        "ci95": [
+          0.6711,
+          0.7323
+        ],
+        "width": 0.0613,
+        "wider_cluster": "jd_id"
+      },
+      "n_samples": 3610
+    }
+  },
+  "majority_baseline": {
+    "task1_3class": {
+      "accuracy": {
+        "mean": 0.4931,
+        "ci95": [
+          0.4653,
+          0.5233
+        ],
+        "width": 0.0581
+      },
+      "balanced_accuracy": {
+        "mean": 0.3333,
+        "ci95": [
+          0.3333,
+          0.3333
+        ],
+        "width": 0.0
+      },
+      "macro_f1": {
+        "mean": 0.2202,
+        "ci95": [
+          0.2117,
+          0.229
+        ],
+        "width": 0.0173
+      },
+      "roc_auc": {
+        "mean": 0.5,
+        "ci95": [
+          0.5,
+          0.5
+        ],
+        "width": 0.0
+      }
+    },
+    "task2_good_vs_nofit": {
+      "accuracy": {
+        "mean": 0.6647,
+        "ci95": [
+          0.6331,
+          0.6994
+        ],
+        "width": 0.0664
+      },
+      "balanced_accuracy": {
+        "mean": 0.5,
+        "ci95": [
+          0.5,
+          0.5
+        ],
+        "width": 0.0
+      },
+      "macro_f1": {
+        "mean": 0.3993,
+        "ci95": [
+          0.3877,
+          0.4116
+        ],
+        "width": 0.0239
+      },
+      "roc_auc": {
+        "mean": 0.5,
+        "ci95": [
+          0.5,
+          0.5
+        ],
+        "width": 0.0
+      }
+    },
+    "task3_fit_vs_nofit": {
+      "accuracy": {
+        "mean": 0.4931,
+        "ci95": [
+          0.4653,
+          0.5233
+        ],
+        "width": 0.0581
+      },
+      "balanced_accuracy": {
+        "mean": 0.5,
+        "ci95": [
+          0.5,
+          0.5
+        ],
+        "width": 0.0
+      },
+      "macro_f1": {
+        "mean": 0.3302,
+        "ci95": [
+          0.3175,
+          0.3435
+        ],
+        "width": 0.026
+      },
+      "roc_auc": {
+        "mean": 0.5,
+        "ci95": [
+          0.5,
+          0.5
+        ],
+        "width": 0.0
+      }
+    }
+  },
+  "paired_diff_vs_majority_resume_id": {
+    "task1_3class": {
+      "delta_accuracy": {
+        "mean": 0.018,
+        "ci95": [
+          -0.0016,
+          0.037
+        ]
+      },
+      "delta_roc_auc": {
+        "mean": 0.1672,
+        "ci95": [
+          0.1445,
+          0.1878
+        ]
+      }
+    },
+    "task2_good_vs_nofit": {
+      "delta_accuracy": {
+        "mean": 0.0235,
+        "ci95": [
+          0.0059,
+          0.0392
+        ]
+      },
+      "delta_roc_auc": {
+        "mean": 0.1931,
+        "ci95": [
+          0.1644,
+          0.2205
+        ]
+      }
+    },
+    "task3_fit_vs_nofit": {
+      "delta_accuracy": {
+        "mean": 0.1247,
+        "ci95": [
+          0.0903,
+          0.1599
+        ]
+      },
+      "delta_roc_auc": {
+        "mean": 0.2003,
+        "ci95": [
+          0.1707,
+          0.2288
+        ]
+      }
+    }
+  },
+  "paired_diff_vs_majority_jd_id": {
+    "task1_3class": {
+      "delta_accuracy": {
+        "mean": 0.018,
+        "ci95": [
+          -0.003,
+          0.0391
+        ]
+      },
+      "delta_roc_auc": {
+        "mean": 0.1672,
+        "ci95": [
+          0.1419,
+          0.1949
+        ]
+      }
+    },
+    "task2_good_vs_nofit": {
+      "delta_accuracy": {
+        "mean": 0.0235,
+        "ci95": [
+          0.0046,
+          0.0452
+        ]
+      },
+      "delta_roc_auc": {
+        "mean": 0.1931,
+        "ci95": [
+          0.1528,
+          0.2333
+        ]
+      }
+    },
+    "task3_fit_vs_nofit": {
+      "delta_accuracy": {
+        "mean": 0.1247,
+        "ci95": [
+          0.0898,
+          0.1602
+        ]
+      },
+      "delta_roc_auc": {
+        "mean": 0.2003,
+        "ci95": [
+          0.1711,
+          0.2323
+        ]
+      }
+    }
+  },
+  "by_cluster_scheme": {
+    "seed_plus_resume_id_legacy": {
+      "task1_3class": {
+        "accuracy": {
+          "mean": 0.5111,
+          "ci95": [
+            0.4918,
+            0.5294
+          ],
+          "width": 0.0376
+        },
+        "balanced_accuracy": {
+          "mean": 0.4017,
+          "ci95": [
+            0.3872,
+            0.4156
+          ],
+          "width": 0.0284
+        },
+        "macro_f1": {
+          "mean": 0.3814,
+          "ci95": [
+            0.362,
+            0.3992
+          ],
+          "width": 0.0373
+        },
+        "roc_auc": {
+          "mean": 0.6672,
+          "ci95": [
+            0.6515,
+            0.6819
+          ],
+          "width": 0.0304
+        }
+      },
+      "task2_good_vs_nofit": {
+        "accuracy": {
+          "mean": 0.6882,
+          "ci95": [
+            0.6706,
+            0.7088
+          ],
+          "width": 0.0382
+        },
+        "balanced_accuracy": {
+          "mean": 0.5646,
+          "ci95": [
+            0.5524,
+            0.5785
+          ],
+          "width": 0.0262
+        },
+        "macro_f1": {
+          "mean": 0.5448,
+          "ci95": [
+            0.526,
+            0.5654
+          ],
+          "width": 0.0394
+        },
+        "roc_auc": {
+          "mean": 0.6931,
+          "ci95": [
+            0.6737,
+            0.7123
+          ],
+          "width": 0.0386
+        },
+        "roc_auc_conditional_secondary": {
+          "mean": 0.7117,
+          "ci95": [
+            0.6915,
+            0.7316
+          ],
+          "width": 0.0401
+        },
+        "n_samples": 2678,
+        "n_excluded_potential_fit": 932
+      },
+      "task3_fit_vs_nofit": {
+        "accuracy": {
+          "mean": 0.6177,
+          "ci95": [
+            0.5997,
+            0.635
+          ],
+          "width": 0.0354
+        },
+        "balanced_accuracy": {
+          "mean": 0.6195,
+          "ci95": [
+            0.6012,
+            0.6361
+          ],
+          "width": 0.0348
+        },
+        "macro_f1": {
+          "mean": 0.612,
+          "ci95": [
+            0.5927,
+            0.6283
+          ],
+          "width": 0.0356
+        },
+        "roc_auc": {
+          "mean": 0.7003,
+          "ci95": [
+            0.6795,
+            0.7186
+          ],
+          "width": 0.0391
+        },
+        "n_samples": 3610
+      }
+    },
+    "resume_id_primary": {
+      "task1_3class": {
+        "accuracy": {
+          "mean": 0.5111,
+          "ci95": [
+            0.4849,
+            0.5362
+          ],
+          "width": 0.0513
+        },
+        "balanced_accuracy": {
+          "mean": 0.4017,
+          "ci95": [
+            0.384,
+            0.419
+          ],
+          "width": 0.0351
+        },
+        "macro_f1": {
+          "mean": 0.3814,
+          "ci95": [
+            0.3583,
+            0.4034
+          ],
+          "width": 0.0451
+        },
+        "roc_auc": {
+          "mean": 0.6672,
+          "ci95": [
+            0.6445,
+            0.6878
+          ],
+          "width": 0.0433
+        }
+      },
+      "task2_good_vs_nofit": {
+        "accuracy": {
+          "mean": 0.6882,
+          "ci95": [
+            0.6605,
+            0.7179
+          ],
+          "width": 0.0574
+        },
+        "balanced_accuracy": {
+          "mean": 0.5646,
+          "ci95": [
+            0.5478,
+            0.5804
+          ],
+          "width": 0.0326
+        },
+        "macro_f1": {
+          "mean": 0.5448,
+          "ci95": [
+            0.5213,
+            0.5695
+          ],
+          "width": 0.0482
+        },
+        "roc_auc": {
+          "mean": 0.6931,
+          "ci95": [
+            0.6644,
+            0.7205
+          ],
+          "width": 0.056
+        },
+        "roc_auc_conditional_secondary": {
+          "mean": 0.7117,
+          "ci95": [
+            0.6831,
+            0.7401
+          ],
+          "width": 0.057
+        },
+        "n_samples": 2678,
+        "n_excluded_potential_fit": 932
+      },
+      "task3_fit_vs_nofit": {
+        "accuracy": {
+          "mean": 0.6177,
+          "ci95": [
+            0.5941,
+            0.6402
+          ],
+          "width": 0.0462
+        },
+        "balanced_accuracy": {
+          "mean": 0.6195,
+          "ci95": [
+            0.5959,
+            0.642
+          ],
+          "width": 0.0461
+        },
+        "macro_f1": {
+          "mean": 0.612,
+          "ci95": [
+            0.5875,
+            0.6344
+          ],
+          "width": 0.0469
+        },
+        "roc_auc": {
+          "mean": 0.7003,
+          "ci95": [
+            0.6707,
+            0.7288
+          ],
+          "width": 0.0581
+        },
+        "n_samples": 3610
+      }
+    },
+    "jd_id_secondary": {
+      "task1_3class": {
+        "accuracy": {
+          "mean": 0.5111,
+          "ci95": [
+            0.4838,
+            0.5414
+          ],
+          "width": 0.0577
+        },
+        "balanced_accuracy": {
+          "mean": 0.4017,
+          "ci95": [
+            0.3828,
+            0.4238
+          ],
+          "width": 0.041
+        },
+        "macro_f1": {
+          "mean": 0.3814,
+          "ci95": [
+            0.3541,
+            0.409
+          ],
+          "width": 0.0549
+        },
+        "roc_auc": {
+          "mean": 0.6672,
+          "ci95": [
+            0.6419,
+            0.6949
+          ],
+          "width": 0.053
+        }
+      },
+      "task2_good_vs_nofit": {
+        "accuracy": {
+          "mean": 0.6882,
+          "ci95": [
+            0.6449,
+            0.7336
+          ],
+          "width": 0.0887
+        },
+        "balanced_accuracy": {
+          "mean": 0.5646,
+          "ci95": [
+            0.5394,
+            0.5937
+          ],
+          "width": 0.0544
+        },
+        "macro_f1": {
+          "mean": 0.5448,
+          "ci95": [
+            0.5002,
+            0.5908
+          ],
+          "width": 0.0906
+        },
+        "roc_auc": {
+          "mean": 0.6931,
+          "ci95": [
+            0.6528,
+            0.7333
+          ],
+          "width": 0.0805
+        },
+        "roc_auc_conditional_secondary": {
+          "mean": 0.7117,
+          "ci95": [
+            0.6722,
+            0.7511
+          ],
+          "width": 0.0789
+        },
+        "n_samples": 2678,
+        "n_excluded_potential_fit": 932
+      },
+      "task3_fit_vs_nofit": {
+        "accuracy": {
+          "mean": 0.6177,
+          "ci95": [
+            0.5934,
+            0.6438
+          ],
+          "width": 0.0504
+        },
+        "balanced_accuracy": {
+          "mean": 0.6195,
+          "ci95": [
+            0.5965,
+            0.6454
+          ],
+          "width": 0.0489
+        },
+        "macro_f1": {
+          "mean": 0.612,
+          "ci95": [
+            0.5864,
+            0.6385
+          ],
+          "width": 0.0521
+        },
+        "roc_auc": {
+          "mean": 0.7003,
+          "ci95": [
+            0.6711,
+            0.7323
+          ],
+          "width": 0.0613
+        },
+        "n_samples": 3610
+      }
+    }
+  }
+}

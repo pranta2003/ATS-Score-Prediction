@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.json -text
+*.parquet binary
+*.png binary
+*.bat text eol=crlf
