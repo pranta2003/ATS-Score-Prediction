@@ -34,8 +34,6 @@ lightgbm==4.7.0
 scipy==1.18.0
 pypdf==7.4.2
 python-docx==1.2.0
-torch==2.15.0
---extra-index-url https://download.pytorch.org/whl/cpu
 """
 
 SPACE_README = """---
@@ -46,7 +44,7 @@ colorTo: green
 sdk: gradio
 sdk_version: 6.26.0
 app_file: app.py
-python_version: "3.13"
+python_version: "3.12"
 pinned: false
 ---
 

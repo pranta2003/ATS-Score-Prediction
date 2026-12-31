@@ -14,6 +14,15 @@ import time
 from pathlib import Path
 from typing import Any
 
+try:
+    import spaces
+
+    @spaces.GPU
+    def _zerogpu_placeholder():
+        return None
+except ImportError:  # running locally, no `spaces` package
+    pass
+
 _DEFAULT_TEMP_DIR = Path(tempfile.gettempdir()) / "ats_gradio_cache"
 os.environ.setdefault("GRADIO_TEMP_DIR", str(_DEFAULT_TEMP_DIR))
 Path(os.environ["GRADIO_TEMP_DIR"]).mkdir(parents=True, exist_ok=True)
